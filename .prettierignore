@@ -1,0 +1,16 @@
+dist
+dist-e2e-integrado
+coverage
+.vitest
+playwright-report
+playwright-report-integrado
+test-results
+playwright
+pnpm-lock.yaml
+src/compartilhado/api/gerado
+.spec
+.agents
+.claude
+# Arquivos da estrutura SDD (escritos pelo setup, não pelo app).
+CLAUDE.md
+AGENTS.md

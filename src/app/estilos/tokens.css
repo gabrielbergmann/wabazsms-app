@@ -1,0 +1,101 @@
+/*
+ * Tokens do protótipo (../wabazsms-docs/prototipo, bloco <style>), com nomes do projeto.
+ * Valores: skill componentes-design. Mudar valor de token é decisão do Gabriel.
+ */
+:root {
+  --cor-fundo: #fafaf9;
+  --cor-fundo-translucido: #fafaf9d9;
+  --cor-superficie: #fff;
+  --cor-superficie-2: #f5f5f3;
+  --cor-superficie-3: #efefec;
+  --cor-linha-hover: #fbfbfa;
+  --cor-borda: #e8e7e3;
+  --cor-borda-forte: #d8d7d1;
+  --cor-texto: #171716;
+  --cor-texto-hover: #2c2c2a;
+  --cor-texto-2: #55554f;
+  --cor-texto-3: #8b8a84;
+  --cor-texto-inverso: #fff;
+  --cor-texto-inverso-2: #b9b8b1;
+  --cor-destaque: #0f7a52;
+  --cor-destaque-hover: #0b6544;
+  --cor-destaque-suave: #e9f5ee;
+  --cor-destaque-borda: #c6e6d4;
+  --cor-destaque-texto: #0b5a3c;
+  --cor-destaque-foco: #0f7a5224;
+  --cor-perigo: #c0392f;
+  --cor-perigo-suave: #fceeed;
+  --cor-perigo-borda: #efc9c5;
+  --cor-perigo-texto: #8e271f;
+  --cor-alerta: #9a6200;
+  --cor-alerta-suave: #fdf3e0;
+  --cor-alerta-borda: #f1dcb0;
+  --cor-alerta-texto: #6f4600;
+  --cor-info: #2a56c6;
+  --cor-info-suave: #ecf1fc;
+  --cor-info-borda: #cfdcf7;
+  --cor-info-texto: #1f43a0;
+  --cor-logo: #111;
+  --cor-avatar-escuro: #1f1f1d;
+  --cor-sobreposicao: #17171661;
+  --cor-sobreposicao-menu: #17171659;
+  --cor-toast-sucesso: #4ade80;
+  --cor-toast-erro: #f87171;
+  --cor-toast-info: #93c5fd;
+  --cor-esqueleto-brilho: #f7f7f5;
+
+  --raio: 8px;
+  --raio-sm: 6px;
+  --raio-menu: 10px;
+  --raio-lg: 12px;
+  --raio-modal: 14px;
+  --raio-logo: 7px;
+  --raio-icone: 9px;
+  --sombra-pop: 0 8px 24px -6px #14141229, 0 0 0 1px #1414120f;
+  --sombra-segmento: 0 0 0 1px var(--cor-borda), 0 1px 2px #0000000a;
+  --sombra-foco-campo: 0 0 0 3px var(--cor-destaque-foco);
+  --sombra-selecionado: 0 0 0 1px var(--cor-texto);
+  --sombra-etapa-atual: 0 0 0 4px #17171612;
+  --sombra-botao-interruptor: 0 1px 2px #0003;
+
+  --largura-menu: 248px;
+  --altura-cabecalho: 52px;
+  --altura-botao: 34px;
+  --altura-botao-sm: 28px;
+  --altura-botao-lg: 40px;
+  --altura-botao-icone: 30px;
+  --altura-campo: 36px;
+  --altura-campo-sm: 30px;
+  --espaco-linha: 12px;
+  --largura-maxima-pagina: 1280px;
+
+  --fonte-sans:
+    'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  /* Variáveis do shadcn/ui apontam para os tokens (guia tailwind-shadcn). */
+  --background: var(--cor-fundo);
+  --foreground: var(--cor-texto);
+  --card: var(--cor-superficie);
+  --card-foreground: var(--cor-texto);
+  --popover: var(--cor-superficie);
+  --popover-foreground: var(--cor-texto);
+  --primary: var(--cor-texto);
+  --primary-foreground: var(--cor-texto-inverso);
+  --secondary: var(--cor-superficie-2);
+  --secondary-foreground: var(--cor-texto);
+  --muted: var(--cor-superficie-3);
+  --muted-foreground: var(--cor-texto-2);
+  --accent: var(--cor-superficie-3);
+  --accent-foreground: var(--cor-texto);
+  --destructive: var(--cor-perigo);
+  --border: var(--cor-borda);
+  --input: var(--cor-borda-forte);
+  --ring: var(--cor-destaque);
+  --radius: var(--raio);
+}
+
+/* Tabela compacta (densidade do protótipo). */
+.compacta {
+  --espaco-linha: 7px;
+}

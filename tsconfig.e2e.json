@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  },
+  "include": [
+    "e2e",
+    "playwright.config.ts",
+    "playwright.integrado.config.ts",
+    "src/vite-env.d.ts",
+    "src/compartilhado/api/tipos-consultas.d.ts"
+  ]
+}

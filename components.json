@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-nova",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/app/estilos/globais.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/compartilhado/ui",
+    "ui": "@/compartilhado/ui/base",
+    "utils": "@/compartilhado/utilitarios/cn",
+    "lib": "@/compartilhado/utilitarios",
+    "hooks": "@/compartilhado/hooks"
+  },
+  "iconLibrary": "lucide"
+}

@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.vitest
+.git
+.gitignore
+playwright-report
+test-results
+playwright/.auth
+.env
+.env.*
+.spec
+.agents
+.claude
+*.md

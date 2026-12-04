@@ -1,0 +1,174 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import './tokens.css';
+
+@theme inline {
+  /* shadcn/ui */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  /* projeto */
+  --color-fundo: var(--cor-fundo);
+  --color-fundo-translucido: var(--cor-fundo-translucido);
+  --color-superficie: var(--cor-superficie);
+  --color-superficie-2: var(--cor-superficie-2);
+  --color-superficie-3: var(--cor-superficie-3);
+  --color-linha-hover: var(--cor-linha-hover);
+  --color-borda: var(--cor-borda);
+  --color-borda-forte: var(--cor-borda-forte);
+  --color-texto: var(--cor-texto);
+  --color-texto-hover: var(--cor-texto-hover);
+  --color-texto-2: var(--cor-texto-2);
+  --color-texto-3: var(--cor-texto-3);
+  --color-texto-inverso: var(--cor-texto-inverso);
+  --color-texto-inverso-2: var(--cor-texto-inverso-2);
+  --color-destaque: var(--cor-destaque);
+  --color-destaque-hover: var(--cor-destaque-hover);
+  --color-destaque-suave: var(--cor-destaque-suave);
+  --color-destaque-borda: var(--cor-destaque-borda);
+  --color-destaque-texto: var(--cor-destaque-texto);
+  --color-perigo: var(--cor-perigo);
+  --color-perigo-suave: var(--cor-perigo-suave);
+  --color-perigo-borda: var(--cor-perigo-borda);
+  --color-perigo-texto: var(--cor-perigo-texto);
+  --color-alerta: var(--cor-alerta);
+  --color-alerta-suave: var(--cor-alerta-suave);
+  --color-alerta-borda: var(--cor-alerta-borda);
+  --color-alerta-texto: var(--cor-alerta-texto);
+  --color-info: var(--cor-info);
+  --color-info-suave: var(--cor-info-suave);
+  --color-info-borda: var(--cor-info-borda);
+  --color-info-texto: var(--cor-info-texto);
+  --color-logo: var(--cor-logo);
+  --color-avatar-escuro: var(--cor-avatar-escuro);
+  --color-sobreposicao: var(--cor-sobreposicao);
+  --color-sobreposicao-menu: var(--cor-sobreposicao-menu);
+  --color-toast-sucesso: var(--cor-toast-sucesso);
+  --color-toast-erro: var(--cor-toast-erro);
+  --color-toast-info: var(--cor-toast-info);
+  --radius-padrao: var(--raio);
+  --radius-pequeno: var(--raio-sm);
+  --radius-menu: var(--raio-menu);
+  --radius-cartao: var(--raio-lg);
+  --radius-modal: var(--raio-modal);
+  --radius-logo: var(--raio-logo);
+  --radius-icone: var(--raio-icone);
+  --shadow-pop: var(--sombra-pop);
+  --shadow-segmento: var(--sombra-segmento);
+  --shadow-foco-campo: var(--sombra-foco-campo);
+  --shadow-selecionado: var(--sombra-selecionado);
+  --shadow-etapa-atual: var(--sombra-etapa-atual);
+  --shadow-botao-interruptor: var(--sombra-botao-interruptor);
+  --font-sans: var(--fonte-sans);
+  --font-mono: var(--fonte-mono);
+
+  --animate-pulsar: pulsar 1.4s ease-in-out infinite;
+  --animate-brilho: brilho 1.3s infinite;
+  --animate-entrar: entrar 0.18s;
+}
+
+@keyframes pulsar {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes brilho {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #raiz {
+    height: 100%;
+  }
+  body {
+    @apply bg-fundo text-texto font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid var(--cor-destaque);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Utilitários do protótipo (.num, .mono, .skeleton). */
+@utility esqueleto {
+  background: linear-gradient(
+    90deg,
+    var(--cor-superficie-3) 25%,
+    var(--cor-esqueleto-brilho) 50%,
+    var(--cor-superficie-3) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--raio-sm);
+  height: 14px;
+  animation: var(--animate-brilho);
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility mono {
+  font-family: var(--fonte-mono);
+  letter-spacing: -0.01em;
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-e2e-integrado
+coverage
+.vitest
+playwright-report
+playwright-report-integrado
+test-results
+playwright/.auth
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
