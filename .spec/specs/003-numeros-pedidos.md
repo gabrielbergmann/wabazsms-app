@@ -131,8 +131,8 @@ Visão geral
   `pedidos:criar`. _(ubíquo)_
 - **RF04** (HU01) — ONDE o usuário tiver `pedidos:criar`, a visão geral DEVE exibir o cartão
   "Comprar um número" com o texto "Compre um número e receba o código de verificação na
-  tela." e o botão "Comprar número"; ONDE tiver `carteira:recarregar`, DEVE exibir o botão
-  "Adicionar saldo" no cabeçalho da página. _(opcional)_
+  tela." e o botão "Comprar número". O cabeçalho da página NÃO DEVE repetir "Adicionar
+  saldo" nem "Comprar número", que já ficam na barra do topo (spec 001). _(opcional)_
 
 Compra
 
@@ -613,8 +613,8 @@ com a versão de `GET /v1/carteira`), cria a recarga (`POST /v1/recargas` com
   As duas chamadas DEVEM levar os status do RF02, `tamanho=1` e `de`/`ate` de 30 dias.
 - [ ] (RF03) Vitest: sem pedidos, DEVE aparecer "Comprar número" no `EstadoVazio` para Operador e
   NÃO DEVE aparecer para Financeiro.
-- [ ] (RF04) Vitest: Financeiro vê "Adicionar saldo" e não vê o cartão "Comprar um número";
-  Operador vê o cartão e não vê "Adicionar saldo".
+- [ ] (RF04) Vitest: Financeiro não vê o cartão "Comprar um número" nem "Adicionar saldo" na
+  página; Operador vê o cartão e não vê "Adicionar saldo" na página.
 - [ ] (RF05) Vitest: nível Gold com `precoCentavos: null` DEVE aparecer desabilitado com
   "Indisponível no momento"; Bronze DEVE mostrar "R$ 9,00", "até 1 tentativa" e "janela de 20 min".
 - [ ] (RF06) Vitest: saldo 500 e Silver 1300 DEVEM mostrar "Saldo após: −R$ 8,00" e o aviso

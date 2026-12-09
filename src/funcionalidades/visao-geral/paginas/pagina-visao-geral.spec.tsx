@@ -155,19 +155,16 @@ describe('PaginaVisaoGeral', () => {
     expect(screen.queryByRole('link', { name: 'Comprar número' })).not.toBeInTheDocument();
   });
 
-  it('Financeiro vê "Adicionar saldo" e não vê o cartão de compra (RF04)', async () => {
+  it('Financeiro não vê o cartão de compra nem atalhos no cabeçalho (RF04)', async () => {
     simular();
     montar(sessaoCom('FINANCEIRO'));
 
-    expect(screen.getByRole('link', { name: 'Adicionar saldo' })).toHaveAttribute(
-      'href',
-      '/carteira/recarga',
-    );
     expect(screen.queryByRole('heading', { name: 'Comprar um número' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Adicionar saldo' })).not.toBeInTheDocument();
     await screen.findByRole('table', { name: 'Últimos pedidos' });
   });
 
-  it('Operador vê o cartão de compra e não vê "Adicionar saldo" (RF04)', async () => {
+  it('Operador vê o cartão de compra e não vê "Adicionar saldo" na página (RF04)', async () => {
     simular();
     montar(sessaoCom('OPERADOR'));
 

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, PlusCircle, Plus, Smartphone, Wallet } from 'lucide-react';
+import { CheckCircle2, Clock, PlusCircle, Smartphone, Wallet } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { useObterCarteira } from '@/compartilhado/api/gerado/hooks/carteira/carteira';
 import { useListarPedidos } from '@/compartilhado/api/gerado/hooks/pedidos/pedidos';
@@ -112,19 +112,6 @@ export function PaginaVisaoGeral() {
       <CabecalhoPagina
         titulo={sessao === undefined ? 'Visão geral' : `Olá, ${primeiroNome(sessao.usuario.nome)}`}
         descricao="Resumo da operação da sua organização."
-        acoes={
-          podeNaApi('carteira:recarregar') || podeComprar ? (
-            <>
-              {podeNaApi('carteira:recarregar') && (
-                <Link to="/carteira/recarga" className={classesBotao()}>
-                  <Plus aria-hidden="true" size={15} />
-                  Adicionar saldo
-                </Link>
-              )}
-              {podeComprar && linkComprar}
-            </>
-          ) : undefined
-        }
       />
       <div className="mb-4 grid grid-cols-3 gap-4 max-[1101px]:grid-cols-2 max-[601px]:grid-cols-1">
         <CartaoMetrica
