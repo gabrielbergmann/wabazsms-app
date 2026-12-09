@@ -11,9 +11,9 @@
 |-------|-------|
 | ID | 007 |
 | Slug | `landings` |
-| Status | Rascunho |
+| Status | Concluída |
 | Criada em | 2026-12-03 |
-| Atualizada em | 2026-12-03 |
+| Atualizada em | 2026-12-08 |
 | Responsável | Gabriel (decisões provisórias do agente) |
 
 ## Objetivo
@@ -481,6 +481,29 @@ servidas pela própria API no domínio das landings. Testes simulam a API com MS
 - **Motivo:** uma forma só de mostrar preço e saldo. Descartado: dois modais quase iguais.
 - **Consequências:** o teste cobre os dois modos.
 
+### ADR-009 — Componentes compartilhados e etapas clicáveis (atende: RF03, RF09, RF27)
+- **Decisão:** o selo de status da landing sai de `plataforma/componentes/selo-landing.tsx` para `compartilhado/ui/selo-status-landing.tsx`, e o atalho de recarga sai de `pedidos/componentes` para `compartilhado/ui/atalho-recarga.tsx`. O `Stepper` ganha `aoSelecionar` opcional, que deixa as etapas clicáveis sem mudar as outras telas. O `aplicarErrosDosCampos` converte o nome do campo, e `mensagensPorCampo` aceita campos aninhados (`redesSociais.site`, `servicos.*.titulo`).
+- **Motivo:** a regra de lint proíbe uma funcionalidade importar outra. Os erros da API chegam com o caminho do campo aninhado.
+
+### ADR-010 — Detalhes de tela definidos na execução (atende: RF09 a RF16, RF21, RF25 a RF28)
+- **Decisão:**
+  - **Alteração não salva:** usa o `useBlocker` do React Router. A barra "Salvar" ou "Descartar" aparece quando a navegação fica retida, e uma falha ao salvar mantém a pessoa na etapa com os erros.
+  - **Prévia:** fica guardada na página de edição e é pedida uma vez a cada vez que a etapa aparece. O `iframe` usa `sandbox=""`.
+  - **Publicar:** o modal de prazo fecha quando abre a confirmação de pagamento. Com `LANDING_INCOMPLETA`, volta ao modal com a lista do que falta e links para cada etapa. Preços e saldo são relidos a cada abertura.
+  - **Campos e ações:** o segmento é texto livre, e o slug tem o botão próprio "Salvar endereço". "Publicar" só aparece em `RASCUNHO`; nos outros estados a etapa leva ao detalhe para renovar. O `LinkEndereco` fica local na funcionalidade.
+- **Motivo:**
+  - **Navegação e publicação:** não há dois modais abertos ao mesmo tempo, e a pessoa não perde o que digitou.
+  - **Segmento e publicar:** a API não oferece lista de segmentos e recusa publicar fora do rascunho.
+
+### ADR-011 — Ajustes ao contrato real da API (atende: RF08, RF11, RF17 a RF20, RF24, RF33)
+- **Decisão:**
+  - o `motivo` da verificação de slug vem como código (`INVALIDO`, `RESERVADO`, `EM_USO`) e o app traduz;
+  - a retirada mostra só o aviso fixo, porque a resposta não traz o motivo (lacuna 2);
+  - o envio de imagem já liga a imagem à landing, e a remoção já desliga, mas o `PATCH` da identidade visual substitui a seção inteira, então o app reenvia o logotipo e a galeria atuais junto;
+  - os erros do `PATCH` vêm como `dados.contato.email` e as pendências como `contato.email`, e o app aceita os dois;
+  - o `cliente-http.ts` já aceitava `FormData` sem mudança, e um teste cobre o caso (ADR-005).
+- **Motivo:** o contrato publicado vale sobre o texto da spec.
+
 ## Riscos e trade-offs
 
 - Prévia vencida (30 min) com a aba aberta → a etapa pede outra ao ser exibida (RF23).
@@ -500,75 +523,75 @@ servidas pela própria API no domínio das landings. Testes simulam a API com MS
 
 ## Critérios de aceitação
 
-- [ ] (RF01, RF02) A lista DEVE chamar `GET /v1/landings` com `pagina` e `status` da URL e
+- [x] (RF01, RF02) A lista DEVE chamar `GET /v1/landings` com `pagina` e `status` da URL e
   exibir "Publicada" para `PUBLICADA`. (Vitest + MSW)
-- [ ] (RF03) Uma landing `PUBLICADA` NÃO DEVE ter a ação "Excluir"; uma `VENCIDA` DEVE ter.
+- [x] (RF03) Uma landing `PUBLICADA` NÃO DEVE ter a ação "Excluir"; uma `VENCIDA` DEVE ter.
   (Vitest)
-- [ ] (RF04) Com `itens: []`, DEVE aparecer "Nenhuma landing page criada" e o botão "Criar
+- [x] (RF04) Com `itens: []`, DEVE aparecer "Nenhuma landing page criada" e o botão "Criar
   nova landing page". (Vitest)
-- [ ] (RF05) A lista, o detalhe e o modal de publicação DEVEM conter "A landing não garante a
+- [x] (RF05) A lista, o detalhe e o modal de publicação DEVEM conter "A landing não garante a
   aprovação pela Meta.". (Vitest)
-- [ ] (RF06, RF08) QUANDO o slug sair de foco e a API responder `{ disponivel: false, motivo }`,
+- [x] (RF06, RF08) QUANDO o slug sair de foco e a API responder `{ disponivel: false, motivo }`,
   o campo DEVE mostrar o motivo; com 409 `LANDING_SLUG_INDISPONIVEL` no envio, o `detail` DEVE
   aparecer no campo slug. (Vitest)
-- [ ] (RF07) QUANDO `POST /v1/landings` responder 201, o app DEVE navegar para
+- [x] (RF07) QUANDO `POST /v1/landings` responder 201, o app DEVE navegar para
   `/landings/{id}/editar?etapa=empresa`. (Vitest)
-- [ ] (RF09) O `Stepper` DEVE ter seis etapas na ordem do RF09 e a atual com
+- [x] (RF09) O `Stepper` DEVE ter seis etapas na ordem do RF09 e a atual com
   `aria-current="step"`. (Vitest)
-- [ ] (RF10) "Salvar e continuar" na etapa Contato DEVE enviar `PATCH` cujo corpo tenha só
+- [x] (RF10) "Salvar e continuar" na etapa Contato DEVE enviar `PATCH` cujo corpo tenha só
   `dados.contato`. (Vitest + MSW)
-- [ ] (RF11) Um `erros: [{ campo: "contato.email", mensagem }]` da API DEVE aparecer no campo
+- [x] (RF11) Um `erros: [{ campo: "contato.email", mensagem }]` da API DEVE aparecer no campo
   E-mail. (Vitest)
-- [ ] (RF12) Com `slugEditavel: false`, o slug DEVE estar só para leitura. (Vitest)
-- [ ] (RF14) "Usar modelo" DEVE preencher os dois campos legais sem chamar `PATCH`, e o aviso
+- [x] (RF12) Com `slugEditavel: false`, o slug DEVE estar só para leitura. (Vitest)
+- [x] (RF14) "Usar modelo" DEVE preencher os dois campos legais sem chamar `PATCH`, e o aviso
   do jurídico DEVE estar visível. (Vitest)
-- [ ] (RF15) Mudar de etapa com alteração não salva DEVE exibir "Você tem alterações não
+- [x] (RF15) Mudar de etapa com alteração não salva DEVE exibir "Você tem alterações não
   salvas.". (Vitest)
-- [ ] (RF16) Abrir `/landings/{id}/editar` de landing `RETIRADA` DEVE levar a `/landings/{id}`.
+- [x] (RF16) Abrir `/landings/{id}/editar` de landing `RETIRADA` DEVE levar a `/landings/{id}`.
   (Vitest)
-- [ ] (RF17) Um arquivo `image/gif` ou de 6 MB NÃO DEVE gerar requisição; um PNG de 1 MB DEVE
+- [x] (RF17) Um arquivo `image/gif` ou de 6 MB NÃO DEVE gerar requisição; um PNG de 1 MB DEVE
   gerar `POST .../imagens` com `FormData` contendo `arquivo` e `uso=LOGO`, sem
   `Content-Type: application/json`. (Vitest + MSW; teste do mutator, ADR-005)
-- [ ] (RF18, RF19) As miniaturas DEVEM ter `src` terminando em
+- [x] (RF18, RF19) As miniaturas DEVEM ter `src` terminando em
   `/imagens/{imagemId}/conteudo` e `alt`; com 6 imagens de galeria, o botão de nova imagem de
   galeria DEVE estar desabilitado. (Vitest)
-- [ ] (RF20) Um 400 `LANDING_IMAGEM_DIMENSOES_INVALIDAS` DEVE mostrar o `detail` junto do campo
+- [x] (RF20) Um 400 `LANDING_IMAGEM_DIMENSOES_INVALIDAS` DEVE mostrar o `detail` junto do campo
   de imagem. (Vitest)
-- [ ] (RF21, RF22) Na etapa de publicação, o `iframe` com título "Prévia da landing" DEVE ter
+- [x] (RF21, RF22) Na etapa de publicação, o `iframe` com título "Prévia da landing" DEVE ter
   `src` igual à `url` devolvida por `POST .../previa`; "Mobile" DEVE reduzir a largura; "Abrir
   em nova aba" DEVE ter `rel="noopener noreferrer"`. (Vitest)
-- [ ] (RF23) Com `expiraEm` no passado, reabrir a etapa DEVE chamar `POST .../previa` de novo.
+- [x] (RF23) Com `expiraEm` no passado, reabrir a etapa DEVE chamar `POST .../previa` de novo.
   (Vitest com relógio falso)
-- [ ] (RF24) Com `pendencias` não vazio, "Publicar landing page" DEVE estar desabilitado e cada
+- [x] (RF24) Com `pendencias` não vazio, "Publicar landing page" DEVE estar desabilitado e cada
   pendência DEVE ter link para `?etapa=` da seção do campo. (Vitest)
-- [ ] (RF25) O modal DEVE listar os prazos com os valores de `GET /v1/landings/precos` e o
+- [x] (RF25) O modal DEVE listar os prazos com os valores de `GET /v1/landings/precos` e o
   saldo após = saldo − preço; "Continuar" só habilita com a caixa do aviso marcada. (Vitest)
-- [ ] (RF26, RNF04) A publicação DEVE enviar `{ prazoHoras: 48, cienteSemGarantia: true }` com
+- [x] (RF26, RNF04) A publicação DEVE enviar `{ prazoHoras: 48, cienteSemGarantia: true }` com
   `Idempotency-Key` UUID; uma segunda tentativa após erro 500 na mesma confirmação DEVE repetir
   a mesma chave. (Vitest + MSW)
-- [ ] (RF27) Após 201 da publicação, as consultas de landings, de `/v1/carteira` e de
+- [x] (RF27) Após 201 da publicação, as consultas de landings, de `/v1/carteira` e de
   `/v1/carteira/lancamentos` DEVEM ser invalidadas e o toast "Landing page publicada" DEVE
   aparecer. (Vitest)
-- [ ] (RF28) Um 422 `CARTEIRA_SALDO_INSUFICIENTE` com `faltaCentavos: 350` DEVE mostrar
+- [x] (RF28) Um 422 `CARTEIRA_SALDO_INSUFICIENTE` com `faltaCentavos: 350` DEVE mostrar
   "R$ 3,50" e "Adicionar saldo" para ADMIN; para OPERADOR sem `carteira:recarregar`, DEVE
   mostrar "Peça a um Admin ou ao Financeiro para recarregar.". Um 422 `LANDING_INCOMPLETA` DEVE
   listar os campos de `erros`. (Vitest)
-- [ ] (RF29, RF30) Uma landing `VENCIDA` com `renovavelAte` no futuro DEVE ter "Renovar", que
+- [x] (RF29, RF30) Uma landing `VENCIDA` com `renovavelAte` no futuro DEVE ter "Renovar", que
   envia `POST .../renovar` com `Idempotency-Key`; com `renovavelAte` no passado, não DEVE.
   (Vitest)
-- [ ] (RF31) O detalhe de landing `PUBLICADA` DEVE mostrar a contagem regressiva até `venceEm`
+- [x] (RF31) O detalhe de landing `PUBLICADA` DEVE mostrar a contagem regressiva até `venceEm`
   e o histórico de publicações com valor em reais. (Vitest)
-- [ ] (RF32) Uma landing `RETIRADA` DEVE exibir "Esta landing foi retirada do ar pela Cronn.".
+- [x] (RF32) Uma landing `RETIRADA` DEVE exibir "Esta landing foi retirada do ar pela Cronn.".
   (Vitest)
-- [ ] (RF33) Confirmar a exclusão DEVE chamar `DELETE /v1/landings/{id}` e voltar a
+- [x] (RF33) Confirmar a exclusão DEVE chamar `DELETE /v1/landings/{id}` e voltar a
   `/landings`. (Vitest)
-- [ ] (RF34) Um 404 no detalhe DEVE exibir "Landing page não encontrada". (Vitest)
-- [ ] (RNF02) `grep -r "dangerouslySetInnerHTML" src/funcionalidades/landings` NÃO DEVE
+- [x] (RF34) Um 404 no detalhe DEVE exibir "Landing page não encontrada". (Vitest)
+- [x] (RNF02) `grep -r "dangerouslySetInnerHTML" src/funcionalidades/landings` NÃO DEVE
   encontrar nada. (verificação no `pnpm check` por regra de lint ou teste)
-- [ ] (RNF03) O `default.conf.template` DEVE conter `frame-src ${LANDING_ORIGEM}` e a origem
+- [x] (RNF03) O `default.conf.template` DEVE conter `frame-src ${LANDING_ORIGEM}` e a origem
   da API em `img-src`. (teste de arquivo ou revisão no `pnpm build`)
-- [ ] (RNF06) `pnpm check` DEVE passar com cobertura ≥ 80%.
-- [ ] (opcional, e2e integrado) Criar, preencher as seis etapas e publicar por 24 h com saldo
+- [x] (RNF06) `pnpm check` DEVE passar com cobertura ≥ 80%.
+- [x] (opcional, e2e integrado) Criar, preencher as seis etapas e publicar por 24 h com saldo
   de teste DEVE deixar a landing `PUBLICADA` e o endereço `http://{slug}.lp.localhost:3333`
   respondendo 200. (Playwright integrado, não obrigatório)
 

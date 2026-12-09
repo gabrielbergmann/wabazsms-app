@@ -11,7 +11,7 @@ import {
   sessaoDeTeste,
 } from '@/testes/renderizar';
 import { servidor, URL_API } from '@/testes/servidor-msw';
-import { TEXTO_PEDIR_RECARGA } from '../componentes/atalho-recarga';
+import { TEXTO_PEDIR_RECARGA } from '@/compartilhado/ui/atalho-recarga';
 import { TEXTO_INDISPONIVEL } from '../componentes/opcoes-nivel';
 import {
   DICA_MARCAR_ACEITE,

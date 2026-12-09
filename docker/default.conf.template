@@ -1,5 +1,7 @@
 # Modelo do nginx (spec 001, ADR-011). O envsubst da imagem oficial troca só variáveis
-# definidas no ambiente (${API_URL}); as variáveis do nginx, como $uri, ficam intactas.
+# definidas no ambiente (${API_URL}, ${LANDING_ORIGEM}); as variáveis do nginx, como $uri,
+# ficam intactas. ${LANDING_ORIGEM} libera o iframe da prévia da landing e ${API_URL} em
+# img-src, as miniaturas das imagens da landing (spec 007, ADR-004).
 # add_header não é herdado por um location que declara o seu, por isso os cabeçalhos de
 # segurança se repetem em cada bloco.
 
@@ -19,7 +21,7 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Frame-Options "DENY" always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://web.facebook.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${API_URL} https://*.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://web.facebook.com ${LANDING_ORIGEM}; style-src 'self' 'unsafe-inline'; img-src 'self' data: ${API_URL}; font-src 'self'; connect-src 'self' ${API_URL} https://*.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
   }
 
   # Fallback de SPA: qualquer rota do React Router devolve o index.html, sempre revalidado.
@@ -29,6 +31,6 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Frame-Options "DENY" always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://web.facebook.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${API_URL} https://*.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://web.facebook.com ${LANDING_ORIGEM}; style-src 'self' 'unsafe-inline'; img-src 'self' data: ${API_URL}; font-src 'self'; connect-src 'self' ${API_URL} https://*.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
   }
 }

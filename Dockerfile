@@ -21,9 +21,12 @@ RUN pnpm build
 
 # Estágio 2: nginx sem root (usuário nginx, porta 8080) servindo só os arquivos estáticos.
 FROM nginx/nginx-unprivileged:1.30-alpine
-# Endereço da API liberado na CSP (connect-src). O envsubst da imagem troca ${API_URL}
+# Endereço da API liberado na CSP (connect-src e img-src). O envsubst da imagem troca ${API_URL}
 # no modelo ao subir o contêiner, então a mesma imagem serve qualquer ambiente (ADR-011).
 ENV API_URL=http://localhost:3333
+# Origem das landings liberada em frame-src, para o iframe da prévia (spec 007, ADR-004).
+# Produção: https://*.lp.cronn.dev.
+ENV LANDING_ORIGEM=http://*.lp.localhost:3333
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

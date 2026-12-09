@@ -5,7 +5,7 @@ import { Aviso } from '@/compartilhado/ui/aviso';
 import { classesBotao } from '@/compartilhado/ui/botao';
 import { formatarDinheiro } from '@/compartilhado/utilitarios/dinheiro';
 import { juntarStatus, STATUS_EM_ANDAMENTO } from '@/compartilhado/dominio/status-pedido';
-import { AtalhoRecarga } from './atalho-recarga';
+import { AtalhoRecarga } from '@/compartilhado/ui/atalho-recarga';
 
 const CAMINHO_EM_ANDAMENTO = `/pedidos?status=${juntarStatus(STATUS_EM_ANDAMENTO)}`;
 

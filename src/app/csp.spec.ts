@@ -26,7 +26,7 @@ describe('CSP do nginx (spec 002, RNF02)', () => {
       "script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net",
     );
     expect(diretiva(politica, 'frame-src')).toBe(
-      "frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://web.facebook.com",
+      "frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://web.facebook.com ${LANDING_ORIGEM}",
     );
     expect(diretiva(politica, 'connect-src')).toBe(
       "connect-src 'self' ${API_URL} https://*.facebook.com",
@@ -40,5 +40,12 @@ describe('CSP do nginx (spec 002, RNF02)', () => {
       'https://*.facebook.com',
     ]);
     expect(diretiva(politica, 'frame-ancestors')).toBe("frame-ancestors 'none'");
+  });
+
+  it('libera só a origem das landings em frame-src e a API em img-src (spec 007, RNF03)', () => {
+    const politica = politicas[0] ?? '';
+    expect(diretiva(politica, 'frame-src')).toContain('${LANDING_ORIGEM}');
+    expect(diretiva(politica, 'img-src')).toBe("img-src 'self' data: ${API_URL}");
+    expect(politica).not.toMatch(/(^|\s)\*(\s|;|$)/);
   });
 });

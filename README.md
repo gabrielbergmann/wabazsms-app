@@ -30,12 +30,13 @@ todos os estados. A página não existe no build de produção.
 Todas as `VITE_*` são **públicas**: o Vite as embute no JavaScript entregue ao navegador.
 Nunca coloque segredo nelas.
 
-| Variável                    | Onde                  | Padrão                                                                                           | Para quê                                        |
-| --------------------------- | --------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `VITE_API_URL`              | build (`.env`, `ARG`) | `http://localhost:3333`                                                                          | Endereço da API, sem `/v1`                      |
-| `VITE_TURNSTILE_CHAVE_SITE` | build (`.env`, `ARG`) | chave de teste `1x00000000000000000000AA` fora de produção; **obrigatória** no build de produção | Chave de site (pública) do Cloudflare Turnstile |
-| `API_URL`                   | contêiner (nginx)     | `http://localhost:3333`                                                                          | Endereço liberado na CSP (`connect-src`)        |
-| `ORVAL_OPENAPI`             | `pnpm api:gerar`      | `../wabazsms-api/openapi.json`                                                                   | Outro caminho para o OpenAPI, se preciso        |
+| Variável                    | Onde                  | Padrão                                                                                           | Para quê                                             |
+| --------------------------- | --------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `VITE_API_URL`              | build (`.env`, `ARG`) | `http://localhost:3333`                                                                          | Endereço da API, sem `/v1`                           |
+| `VITE_TURNSTILE_CHAVE_SITE` | build (`.env`, `ARG`) | chave de teste `1x00000000000000000000AA` fora de produção; **obrigatória** no build de produção | Chave de site (pública) do Cloudflare Turnstile      |
+| `API_URL`                   | contêiner (nginx)     | `http://localhost:3333`                                                                          | Endereço liberado na CSP (`connect-src` e `img-src`) |
+| `LANDING_ORIGEM`            | contêiner (nginx)     | `http://*.lp.localhost:3333` (produção: `https://*.lp.cronn.dev`)                                | Origem das landings liberada em `frame-src` (prévia) |
+| `ORVAL_OPENAPI`             | `pnpm api:gerar`      | `../wabazsms-api/openapi.json`                                                                   | Outro caminho para o OpenAPI, se preciso             |
 
 ## Comandos
 
@@ -106,12 +107,15 @@ docker/                # modelo do nginx
 `nginx/nginx-unprivileged` (usuário sem root, porta 8080), fallback de SPA, cache longo em
 `/assets/` e cabeçalhos de segurança (CSP, `X-Content-Type-Options`, `Referrer-Policy`,
 `X-Frame-Options`). A CSP libera só `https://challenges.cloudflare.com` em `script-src` e
-`frame-src`, para o Turnstile. Sem `VITE_TURNSTILE_CHAVE_SITE`, o build da imagem para.
+`frame-src`, para o Turnstile, as origens da Meta, a origem das landings (`LANDING_ORIGEM`) em
+`frame-src`, para a prévia, e a API (`API_URL`) em `img-src`, para as miniaturas das landings.
+Sem `VITE_TURNSTILE_CHAVE_SITE`, o build da imagem para.
 
 ```bash
 docker build --build-arg VITE_API_URL=https://api.exemplo.test \
   --build-arg VITE_TURNSTILE_CHAVE_SITE=<chave de site do painel da Cloudflare> -t wabazsms-app .
-docker run --rm -p 8080:8080 -e API_URL=https://api.exemplo.test wabazsms-app
+docker run --rm -p 8080:8080 -e API_URL=https://api.exemplo.test \
+  -e LANDING_ORIGEM='https://*.lp.exemplo.test' wabazsms-app
 ```
 
 Build, publicação e deploy da imagem só com pedido explícito.

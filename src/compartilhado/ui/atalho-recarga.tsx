@@ -1,11 +1,14 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { usePermissao } from '@/compartilhado/hooks/use-permissao';
-import { classesBotao } from '@/compartilhado/ui/botao';
+import { classesBotao } from './botao';
 
 export const TEXTO_PEDIR_RECARGA = 'Peça a um Admin ou ao Financeiro para recarregar.';
 
-/** Saída do saldo insuficiente (RF06, RF10): recarregar, ou pedir a quem pode. */
+/**
+ * Saída do saldo insuficiente (spec 003, RF06 e RF10; spec 007, RF28): recarregar, ou pedir a
+ * quem pode.
+ */
 export function AtalhoRecarga() {
   const { podeNaApi } = usePermissao();
   if (!podeNaApi('carteira:recarregar')) {

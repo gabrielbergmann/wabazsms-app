@@ -527,6 +527,61 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Justificativa:** o contrato publicado vale sobre a spec (ADR-011 a ADR-014 da spec 010 da API).
 - **Origem:** spec `008-painel-plataforma` (ADR-010).
 
+### ADR-098 — Landing: uma seção por etapa, salva com `PATCH` parcial
+- **Decisão:** cada etapa é um formulário próprio que salva só `dados.{secao}`; a etapa atual fica na URL (`?etapa=`).
+- **Justificativa:** o cliente não perde trabalho ao fechar a aba, e o erro de uma seção não trava as outras.
+- **Origem:** spec `007-landings` (ADR-001).
+
+### ADR-099 — Prévia da landing só pela API, num `iframe`
+- **Decisão:** a prévia é a URL de `POST /v1/landings/{id}/previa` num `iframe` com `sandbox=""`, com Desktop/Mobile e "Abrir em nova aba"; não há prévia ao vivo no app.
+- **Justificativa:** uma só fonte de renderização: o cliente vê exatamente o que será publicado.
+- **Origem:** spec `007-landings` (ADR-002).
+
+### ADR-100 — Miniaturas de imagem apontando para a API
+- **Decisão:** elemento `img` com `src` na rota autenticada `GET .../imagens/{imagemId}/conteudo`; o cookie `SameSite=Lax` vai porque app e API são o mesmo site.
+- **Justificativa:** as imagens ficam em bucket privado, sem URL pública nem pré-assinada.
+- **Origem:** spec `007-landings` (ADR-003).
+
+### ADR-101 — CSP com `LANDING_ORIGEM` e origem da API
+- **Decisão:** nova variável de implantação `LANDING_ORIGEM` no nginx (`frame-src ${LANDING_ORIGEM}`) e `img-src 'self' data: ${API_URL}`. Local: `http://*.lp.localhost:3333`; produção: `https://*.lp.cronn.dev`.
+- **Justificativa:** a mesma imagem Docker serve qualquer ambiente.
+- **Origem:** spec `007-landings` (ADR-004).
+
+### ADR-102 — `FormData` passa pelo mutator sem `Content-Type` forçado
+- **Decisão:** o envio de imagem usa o `cliente-http.ts`, que deixa o navegador definir o `boundary`; um teste cobre o caso.
+- **Justificativa:** um mutator para tudo, sem `fetch` à mão.
+- **Origem:** spec `007-landings` (ADR-005).
+
+### ADR-103 — Pré-validação de imagem só por tipo e tamanho
+- **Decisão:** o app recusa antes do envio só tipo (JPEG, PNG, WebP) e tamanho acima de 5 MB; dimensões e conteúdo ficam com a API.
+- **Justificativa:** evita enviar arquivo grande para receber erro, sem duplicar a regra completa.
+- **Origem:** spec `007-landings` (ADR-006).
+
+### ADR-104 — Sem "retirar do ar" pelo cliente
+- **Decisão:** o app oferece "Excluir" só em `RASCUNHO` e `VENCIDA`; a retirada fica no painel da plataforma.
+- **Justificativa:** a API só permite isso, e não se inventa rota.
+- **Origem:** spec `007-landings` (ADR-007).
+
+### ADR-105 — Publicar e renovar landing usam o mesmo modal de prazo
+- **Decisão:** um `modal-prazo-landing` para 24, 48 ou 72 h, com a confirmação de "não garante aprovação" obrigatória em publicar e como aviso em renovar.
+- **Justificativa:** uma forma só de mostrar preço e saldo.
+- **Origem:** spec `007-landings` (ADR-008).
+
+### ADR-106 — Componentes compartilhados para landings
+- **Decisão:** o selo de status da landing e o atalho de recarga vão para `compartilhado/ui`. O `Stepper` ganha `aoSelecionar` opcional. O `aplicarErrosDosCampos` e o `mensagensPorCampo` aceitam campos aninhados.
+- **Justificativa:** a regra de lint proíbe uma funcionalidade importar outra, e a API devolve erros com o caminho do campo aninhado.
+- **Origem:** spec `007-landings` (ADR-009).
+
+### ADR-107 — Detalhes de tela das landings
+- **Decisão:** alteração não salva segurada pelo `useBlocker`. O modal de prazo fecha antes da confirmação de pagamento, e `LANDING_INCOMPLETA` volta com a lista do que falta. Segmento em texto livre. Slug com "Salvar endereço". "Publicar" só em `RASCUNHO`.
+- **Justificativa:** sem dois modais ao mesmo tempo nem perda do que foi digitado; a API não tem lista de segmentos e recusa publicar fora do rascunho.
+- **Origem:** spec `007-landings` (ADR-010).
+
+### ADR-108 — Ajustes das landings ao contrato real
+- **Decisão:** o motivo do slug vem como código e é traduzido. A retirada mostra só o aviso fixo. O `PATCH` da identidade visual reenvia o logotipo e a galeria atuais. Erros e pendências são aceitos nos dois formatos de caminho.
+- **Justificativa:** o contrato publicado vale sobre o texto da spec.
+- **Origem:** spec `007-landings` (ADR-011).
+
 ## Questões em aberto
 
 - As listadas no PRD do produto.

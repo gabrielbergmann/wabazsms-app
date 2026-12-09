@@ -12,7 +12,7 @@ import { TabelaDados, type ColunaTabela } from '@/compartilhado/ui/tabela-dados'
 import { formatarDataHora } from '@/compartilhado/utilitarios/datas';
 import { AvisoErroPlataforma } from '../componentes/aviso-erro-plataforma';
 import { CampoBuscaAdiada } from '../componentes/campo-busca-adiada';
-import { SeloLanding } from '../componentes/selo-landing';
+import { SeloStatusLanding } from '@/compartilhado/ui/selo-status-landing';
 import {
   esquemaFiltrosLandings,
   parametrosLandings,
@@ -35,7 +35,7 @@ const COLUNAS: ColunaTabela<LandingPlataformaResumo>[] = [
       </div>
     ),
   },
-  { id: 'status', titulo: 'Status', celula: (l) => <SeloLanding status={l.status} /> },
+  { id: 'status', titulo: 'Status', celula: (l) => <SeloStatusLanding status={l.status} /> },
   {
     id: 'organizacao',
     titulo: 'Organização (id)',

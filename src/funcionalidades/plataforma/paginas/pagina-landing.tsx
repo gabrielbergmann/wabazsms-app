@@ -21,7 +21,7 @@ import { formatarDinheiro } from '@/compartilhado/utilitarios/dinheiro';
 import { BlocoJson } from '../componentes/bloco-json';
 import { DetalheIndisponivel, LinkVoltar } from '../componentes/estado-nao-encontrado';
 import { ModalMotivo } from '../componentes/modal-motivo';
-import { SeloLanding } from '../componentes/selo-landing';
+import { SeloStatusLanding } from '@/compartilhado/ui/selo-status-landing';
 import { usePermissaoPlataforma } from '../hooks/use-permissao-plataforma';
 
 type Publicacao = LandingPlataformaDetalhe['publicacoes'][number];
@@ -91,7 +91,7 @@ export function PaginaLanding() {
     <>
       <CabecalhoPagina
         titulo={landing.nome}
-        descricao={<SeloLanding status={landing.status} />}
+        descricao={<SeloStatusLanding status={landing.status} />}
         acoes={
           <>
             <LinkVoltar para="/plataforma/landings" />

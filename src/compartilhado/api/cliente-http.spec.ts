@@ -56,6 +56,29 @@ describe('clienteHttp', () => {
     expect(tipo).toBe('application/json');
   });
 
+  it('envia FormData sem Content-Type, para o navegador pôr o boundary (spec 007, ADR-005)', async () => {
+    // O FormData do jsdom não atravessa o fetch do Node: o teste lê o que o mutator entrega ao fetch.
+    const espiao = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ id: 'img-1' }, { status: 201 }));
+    const corpo = new FormData();
+    corpo.append('arquivo', new File(['png'], 'logo.png', { type: 'image/png' }));
+    corpo.append('uso', 'LOGO');
+
+    await expect(
+      clienteHttp('/v1/landings/l-1/imagens', { method: 'POST', body: corpo }),
+    ).resolves.toEqual({ id: 'img-1' });
+
+    const [url, opcoes] = espiao.mock.calls[0]!;
+    expect(url).toBe(`${URL_API}/v1/landings/l-1/imagens`);
+    expect(opcoes?.body).toBe(corpo);
+    const cabecalhos = new Headers(opcoes?.headers);
+    expect(cabecalhos.has('Content-Type')).toBe(false);
+    expect(cabecalhos.get('Accept')).toBe('application/json');
+    expect(opcoes?.credentials).toBe('include');
+    espiao.mockRestore();
+  });
+
   it('devolve undefined em 204 e em corpo vazio', async () => {
     servidor.use(
       http.delete(`${URL_API}/v1/sessao`, () => new HttpResponse(null, { status: 204 })),

@@ -25,6 +25,26 @@ describe('mensagens de formulário', () => {
     ]);
   });
 
+  it('mensagensPorCampo aceita o caminho completo de campo aninhado (spec 007)', () => {
+    const esquema = z.object({
+      redes: z.object({ site: z.url(), outro: z.string() }),
+      servicos: z.array(z.object({ titulo: z.string().min(1) })),
+    });
+    const resultado = esquema.safeParse(
+      { redes: { site: 'x', outro: 1 }, servicos: [{ titulo: '' }] },
+      mensagensPorCampo({
+        'redes.site': 'Site inválido.',
+        redes: 'Rede inválida.',
+        'servicos.*.titulo': 'Informe o título.',
+      }),
+    );
+    expect(resultado.error?.issues.map((problema) => problema.message)).toEqual([
+      'Site inválido.',
+      'Rede inválida.',
+      'Informe o título.',
+    ]);
+  });
+
   it('aplicarErrosDosCampos põe os erros[] nos campos conhecidos e foca o primeiro', () => {
     const definirErro = vi.fn();
     const erro = new ErroApi({
@@ -49,6 +69,26 @@ describe('mensagens de formulário', () => {
       'senha',
       { type: 'api', message: 'Senha ruim.' },
       { shouldFocus: false },
+    );
+  });
+
+  it('aplicarErrosDosCampos converte o caminho da API antes de procurar o campo', () => {
+    const definirErro = vi.fn();
+    const erro = new ErroApi({
+      status: 400,
+      codigo: 'VALIDACAO',
+      detail: 'Confira os campos.',
+      erros: [{ campo: 'dados.contato.email', mensagem: 'E-mail ruim.' }],
+    });
+    expect(
+      aplicarErrosDosCampos(erro, definirErro, ['email'], (campo) =>
+        campo.replace('dados.contato.', ''),
+      ),
+    ).toBe(true);
+    expect(definirErro).toHaveBeenCalledWith(
+      'email',
+      { type: 'api', message: 'E-mail ruim.' },
+      { shouldFocus: true },
     );
   });
 

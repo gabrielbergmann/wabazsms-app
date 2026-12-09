@@ -4,7 +4,7 @@ import { Aviso } from '@/compartilhado/ui/aviso';
 import { ResumoValores, type LinhaResumo } from '@/compartilhado/ui/resumo-valores';
 import { formatarDinheiro } from '@/compartilhado/utilitarios/dinheiro';
 import type { AtivacaoWabaCompra } from '../esquemas/esquema-compra';
-import { AtalhoRecarga } from './atalho-recarga';
+import { AtalhoRecarga } from '@/compartilhado/ui/atalho-recarga';
 
 export interface PropsResumoCompra {
   item: PrecosItensItem | undefined;
