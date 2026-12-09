@@ -13,9 +13,9 @@
 |-------|-------|
 | ID | 008 |
 | Slug | `painel-plataforma` |
-| Status | Rascunho |
+| Status | Concluída |
 | Criada em | 2026-12-03 |
-| Atualizada em | 2026-12-03 |
+| Atualizada em | 2026-12-08 |
 | Responsável | Gabriel (decisões provisórias do agente) |
 
 ## Objetivo
@@ -530,6 +530,39 @@ atrás da API. Testes simulam a API com MSW; nenhum teste chama provedor real.
   mudança (atrito em ações reversíveis e sem efeito em dinheiro).
 - **Consequências:** um clique a mais nas mudanças de dinheiro.
 
+### ADR-009 — Detalhes da execução do painel (atende: RF03, RF12, RF16, RF21 a RF33, RNF01, RNF03)
+- **Decisão:**
+  - **Busca:** os campos de busca usam `useBuscaAdiada` (400 ms) e só gravam na URL quando a pessoa para de digitar, sem apagar os outros filtros.
+  - **Tabela e 2FA:** a `TabelaDados` ganha a prop `linhaDestacada` (realce com `aria-current`). Os códigos e o caminho da 2FA obrigatória sobem para `compartilhado/dominio/dois-fatores.ts`.
+  - **Dinheiro:** ajuste, estorno e preço seguem formulário, depois "Continuar", depois `ConfirmacaoAcao`. A `Idempotency-Key` nasce na confirmação. Um 5xx fica na confirmação e "Tentar de novo" usa a mesma chave; uma recusa de negócio volta ao formulário e descarta a chave.
+  - **Credenciais:** a mutação usa `gcTime: 0` e é zerada depois da resposta.
+  - **Reuso:** `statusOrganizacao` (`organizacao.ts`) e `rotuloPerfil` (`perfis.ts`) no lugar de `status-organizacao.ts` e `perfil-plataforma.ts`, e uma `tabela-precos` única para níveis e prazos de landing.
+  - **Filtros e ações:** filtros de id são texto livre, validados pela API. "Retirar do ar" fica escondido só para landing `RETIRADA` ou `APAGADA`.
+  - **Mapa `status-landing.ts`:** foi criado aqui, exatamente como a spec 007 define, porque a 007 ainda não foi executada.
+- **Motivo:**
+  - a busca faz uma requisição por termo (RNF01) e o valor digitado das credenciais não fica no cache (RNF03);
+  - a fronteira do ESLint impede a plataforma de importar de `app/`;
+  - o reuso evita mapas duplicados, e a 008 depende do mapa de landings.
+
+### ADR-010 — Ajustes ao contrato real da API (atende: RF07, RF10 a RF17, RF26, RF30, RF31)
+- **Decisão:**
+  - **Provedores:**
+    - sem selo "Saldo baixo": a tabela mostra `saldoCentavos` e `saldoAtualizadoEm`;
+    - o provedor é endereçado pelo `identificador`;
+    - a lista usa `credenciaisConfiguradas`, e "Credenciais configuradas em" só aparece com a resposta do `PUT`;
+    - a taxa de entrega é `{ percentual, amostra, origem }`.
+  - **Pedidos e extrato:** sem filtro `provedorId`, e `status` e `tipo` aceitam um valor só.
+  - **Preços e cotação:**
+    - a faixa de preço vai de 100 a 100 000 centavos;
+    - os preços mostram `atualizadoPor` como id;
+    - a cotação não diz quem alterou nem quando.
+  - **Validação e listas:**
+    - o motivo é limitado a 10–500 caracteres, como a regra da API;
+    - o período do painel vai como instantes ISO em `[de, ate)`, do início do dia `de` ao início do dia seguinte a `ate`, em São Paulo;
+    - recargas e landings mostram o id da organização, sem o nome;
+    - perfil e status de membros mostram o rótulo conhecido ou o próprio código.
+- **Motivo:** o contrato publicado vale sobre o texto da spec. As ADR-011 a ADR-014 da spec 010 da API decidiram esses pontos.
+
 ## Riscos e trade-offs
 
 - Sessão com permissão desatualizada (perfil mudou) → a API responde 403 e o app mostra o
@@ -553,83 +586,84 @@ atrás da API. Testes simulam a API com MSW; nenhum teste chama provedor real.
 
 ## Critérios de aceitação
 
-- [ ] (RF01) Um usuário com perfil `SUPORTE` DEVE ver o menu "Plataforma" com as nove
+- [x] (RF01) Um usuário com perfil `SUPORTE` DEVE ver o menu "Plataforma" com as nove
   entradas; um `ADMIN` de organização NÃO DEVE ver o menu e, ao abrir `/plataforma`, DEVE ir
   para o início. (Vitest)
-- [ ] (RF02) Um `SUPER_ADMIN` sem 2FA que abre `/plataforma/pedidos` DEVE ser levado a
+- [x] (RF02) Um `SUPER_ADMIN` sem 2FA que abre `/plataforma/pedidos` DEVE ser levado a
   `/conta/seguranca?obrigatoria=1` com `voltar` igual a `/plataforma/pedidos`. (Vitest)
-- [ ] (RF03) Um 403 `IDENTIDADE_SEGUNDO_FATOR_OBRIGATORIO` DEVE exibir o botão "Ativar
+- [x] (RF03) Um 403 `IDENTIDADE_SEGUNDO_FATOR_OBRIGATORIO` DEVE exibir o botão "Ativar
   verificação em duas etapas"; um 403 `PLATAFORMA_SOMENTE_LEITURA` DEVE exibir o `detail` e o
   rastreio. (Vitest + MSW)
-- [ ] (RF04) Com `permissoesPlataforma` só `plataforma:ler`, NÃO DEVEM existir os botões
+- [x] (RF04) Com `permissoesPlataforma` só `plataforma:ler`, NÃO DEVEM existir os botões
   "Ajustar saldo", "Bloquear", "Estornar", "Retirar do ar", "Credenciais" e "Atualizar
   saldo"; com as quatro permissões, DEVEM existir. (Vitest)
-- [ ] (RF05) Abrir `/admin/provedores` DEVE levar a `/plataforma/provedores`; abrir
+- [x] (RF05) Abrir `/admin/provedores` DEVE levar a `/plataforma/provedores`; abrir
   `/admin/recargas/abc` DEVE levar a `/plataforma/recargas?status=EM_ANALISE&destaque=abc`.
   (Vitest)
-- [ ] (RF06, RF35) O painel DEVE chamar `GET /v1/plataforma/painel` com o período padrão de 30
+- [x] (RF06, RF35) O painel DEVE chamar `GET /v1/plataforma/painel` com o período padrão de 30
   dias e exibir `margemBps: 5088` como "50,88%" e `receitaLiquidaCentavos: 1288100` como
   "R$ 12.881,00". (Vitest + MSW)
-- [ ] (RF07) Um provedor com `saldoBaixo: true` DEVE exibir o selo "Saldo baixo". (Vitest)
-- [ ] (RF08) Com `cotacaoDolar.desatualizada: true`, o painel DEVE exibir "A cotação do dólar
+- [x] (RF07) Ajustado ao contrato (ADR-010): a API não publica `saldoBaixo` (ADR-011 da spec 010 da API); a tabela de provedores DEVE exibir o saldo e a hora da leitura (`saldoCentavos`, `saldoAtualizadoEm`). (Vitest)
+- [x] (RF08) Com `cotacaoDolar.desatualizada: true`, o painel DEVE exibir "A cotação do dólar
   está desatualizada." com link para `/plataforma/precos`. (Vitest)
-- [ ] (RF09) Um 400 `PLATAFORMA_PERIODO_INVALIDO` DEVE exibir o `detail` junto do filtro.
+- [x] (RF09) Um 400 `PLATAFORMA_PERIODO_INVALIDO` DEVE exibir o `detail` junto do filtro.
   (Vitest)
-- [ ] (RF10) A lista de provedores DEVE mostrar "Credencial configurada: Não" para
+- [x] (RF10) A lista de provedores DEVE mostrar "Credencial configurada: Não" para
   `credencialConfigurada: false` e o motivo da retirada quando houver. (Vitest)
-- [ ] (RF11) Mudar a prioridade para 5 DEVE enviar `PATCH` com corpo `{ prioridade: 5 }` e nada
+- [x] (RF11) Mudar a prioridade para 5 DEVE enviar `PATCH` com corpo `{ prioridade: 5 }` e nada
   mais; desativar DEVE pedir confirmação antes do `PATCH`. (Vitest + MSW)
-- [ ] (RF12, RNF03) Enviar credenciais DEVE chamar `PUT .../credenciais` e, após 200, os campos
+- [x] (RF12, RNF03) Enviar credenciais DEVE chamar `PUT .../credenciais` e, após 200, os campos
   DEVEM ficar vazios, a tela DEVE mostrar "Credenciais configuradas em" e o valor digitado NÃO
   DEVE aparecer no DOM nem no cache do `QueryClient`. (Vitest)
-- [ ] (RF13) "Atualizar saldo" DEVE chamar `POST .../saldo/atualizar`, mostrar o toast e buscar
+- [x] (RF13) "Atualizar saldo" DEVE chamar `POST .../saldo/atualizar`, mostrar o toast e buscar
   a lista de novo após 5 s. (Vitest com relógio falso)
-- [ ] (RF14) Um 422 `PROVEDORES_CREDENCIAL_AUSENTE` ao ativar DEVE voltar o interruptor para
+- [x] (RF14) Um 422 `PROVEDORES_CREDENCIAL_AUSENTE` ao ativar DEVE voltar o interruptor para
   desligado e exibir o `detail`. (Vitest)
-- [ ] (RF15) Um nível com `precoCentavos: null` DEVE exibir "Preço padrão". (Vitest)
-- [ ] (RF16) Salvar R$ 2,50 no nível `GOLD` DEVE, após a confirmação, enviar
+- [x] (RF15) Um nível com `precoCentavos: null` DEVE exibir "Preço padrão". (Vitest)
+- [x] (RF16) Salvar R$ 2,50 no nível `GOLD` DEVE, após a confirmação, enviar
   `PUT /v1/plataforma/precos-niveis/GOLD` com `{ precoCentavos: 250 }`; "Voltar ao preço
   padrão" DEVE enviar `DELETE`. (Vitest + MSW)
-- [ ] (RF17) Digitar "5,43215" DEVE mostrar erro de no máximo 4 casas; "5,4321" com data
+- [x] (RF17) Digitar "5,43215" DEVE mostrar erro de no máximo 4 casas; "5,4321" com data
   2026-12-03 DEVE enviar `{ valor: "5.4321", referenciaEm: "2026-12-03" }`. (Vitest)
-- [ ] (RF18) Um 400 `PLATAFORMA_PRECO_INVALIDO` DEVE exibir o `detail` no campo de preço.
+- [x] (RF18) Um 400 `PLATAFORMA_PRECO_INVALIDO` DEVE exibir o `detail` no campo de preço.
   (Vitest)
-- [ ] (RF19, RNF01) A busca de organizações DEVE ir para a URL (`?busca=`) e gerar uma só
+- [x] (RF19, RNF01) A busca de organizações DEVE ir para a URL (`?busca=`) e gerar uma só
   requisição com `pagina` e `tamanho`. (Vitest)
-- [ ] (RF20) O detalhe da organização DEVE exibir o extrato com rótulos de
+- [x] (RF20) O detalhe da organização DEVE exibir o extrato com rótulos de
   `tipo-lancamento.ts` e o link "Pedidos da organização" para
   `/plataforma/pedidos?organizacaoId=` com o id. (Vitest)
-- [ ] (RF21, RNF04) Um débito de R$ 50,00 com motivo válido DEVE enviar
+- [x] (RF21, RNF04) Um débito de R$ 50,00 com motivo válido DEVE enviar
   `{ valorCentavos: -5000, motivo }` com `Idempotency-Key` UUID, a mesma numa nova tentativa
   após 500. (Vitest + MSW)
-- [ ] (RF22) Um 422 `PLATAFORMA_AJUSTE_ACIMA_DO_LIMITE` DEVE exibir o `detail` com o modal ainda
+- [x] (RF22) Um 422 `PLATAFORMA_AJUSTE_ACIMA_DO_LIMITE` DEVE exibir o `detail` com o modal ainda
   aberto. (Vitest)
-- [ ] (RF23) O filtro "Perfil de plataforma: Suporte" DEVE enviar `perfilPlataforma=SUPORTE`.
+- [x] (RF23) O filtro "Perfil de plataforma: Suporte" DEVE enviar `perfilPlataforma=SUPORTE`.
   (Vitest)
-- [ ] (RF24) Um motivo com 9 caracteres DEVE impedir o envio com mensagem no campo; com 10,
+- [x] (RF24) Um motivo com 9 caracteres DEVE impedir o envio com mensagem no campo; com 10,
   DEVE chamar `POST .../bloquear` com `{ motivo }`. (Vitest)
-- [ ] (RF25) Um 422 `PLATAFORMA_USUARIO_PROTEGIDO` DEVE exibir o `detail`. (Vitest)
-- [ ] (RF26) Os filtros de pedidos DEVEM refletir na URL e na query
-  (`organizacaoId`, `status`, `nivel`, `provedorId`, `de`, `ate`). (Vitest)
-- [ ] (RF27) O detalhe do pedido NÃO DEVE ter campo de código ou texto de SMS. (Vitest)
-- [ ] (RF28) Um pedido com capturado 1500 e estornado 500 DEVE sugerir R$ 10,00 no estorno e
+- [x] (RF25) Um 422 `PLATAFORMA_USUARIO_PROTEGIDO` DEVE exibir o `detail`. (Vitest)
+- [x] (RF26) Os filtros de pedidos DEVEM refletir na URL e na query
+  (`organizacaoId`, `status`, `nivel`, `de`, `ate`); `provedorId` fica de fora porque a API não
+  tem esse filtro (ADR-012 da spec 010 da API; ADR-010 desta spec). (Vitest)
+- [x] (RF27) O detalhe do pedido NÃO DEVE ter campo de código ou texto de SMS. (Vitest)
+- [x] (RF28) Um pedido com capturado 1500 e estornado 500 DEVE sugerir R$ 10,00 no estorno e
   enviar `POST .../organizacoes/:organizacaoId/pedidos/:pedidoId/estornos` com
   `Idempotency-Key`; um pedido com capturado igual ao estornado NÃO DEVE ter "Estornar".
   (Vitest + MSW)
-- [ ] (RF29) Um 422 `PLATAFORMA_ESTORNO_INVALIDO` DEVE exibir o `detail` no campo de valor.
+- [x] (RF29) Um 422 `PLATAFORMA_ESTORNO_INVALIDO` DEVE exibir o `detail` no campo de valor.
   (Vitest)
-- [ ] (RF30) Com `?destaque=abc` e a recarga `abc` na página, a linha DEVE ter o realce e
+- [x] (RF30) Com `?destaque=abc` e a recarga `abc` na página, a linha DEVE ter o realce e
   `aria-current="true"`; sem ela na página, DEVE aparecer o `Aviso` com o id. (Vitest)
-- [ ] (RF31, RF32) Retirar do ar uma landing com motivo DEVE chamar
+- [x] (RF31, RF32) Retirar do ar uma landing com motivo DEVE chamar
   `POST /v1/plataforma/landings/:id/retirar` e o selo DEVE passar a "Retirada". (Vitest)
-- [ ] (RF33) Filtrar a auditoria por `acao=carteira.ajuste_manual` DEVE enviar o filtro e abrir
+- [x] (RF33) Filtrar a auditoria por `acao=carteira.ajuste_manual` DEVE enviar o filtro e abrir
   a `Gaveta` ao clicar num registro. (Vitest)
-- [ ] (RF34) Um 404 `PLATAFORMA_PEDIDO_NAO_ENCONTRADO` DEVE exibir "Não encontrado" com link
+- [x] (RF34) Um 404 `PLATAFORMA_PEDIDO_NAO_ENCONTRADO` DEVE exibir "Não encontrado" com link
   para `/plataforma/pedidos`. (Vitest)
-- [ ] (RNF02) Os formulários de ajuste, estorno, preço e cotação DEVEM ter rótulo e erro
+- [x] (RNF02) Os formulários de ajuste, estorno, preço e cotação DEVEM ter rótulo e erro
   ligados (`aria-describedby`, `aria-invalid`), verificados por consulta de papel e nome.
   (Vitest)
-- [ ] (RNF06) `pnpm check` DEVE passar com cobertura ≥ 80%.
+- [x] (RNF06) `pnpm check` DEVE passar com cobertura ≥ 80%.
 
 ## Plano de implementação
 

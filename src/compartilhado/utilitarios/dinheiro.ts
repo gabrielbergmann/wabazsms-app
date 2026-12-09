@@ -10,6 +10,16 @@ export function formatarDinheiro(centavos: number): string {
   return formatador.format(centavos / 100).replace(/\u00a0/g, ' ');
 }
 
+/**
+ * Efeito de um lançamento com o sinal escrito, não só por cor (RF22 da spec 004):
+ * 5000 -> "+ R$ 50,00"; -1300 -> "− R$ 13,00" (sinal de menos); 0 -> "R$ 0,00".
+ */
+export function formatarDinheiroComSinal(centavos: number): string {
+  if (centavos === 0) return formatarDinheiro(0);
+  const sinal = centavos > 0 ? '+' : '\u2212';
+  return `${sinal} ${formatarDinheiro(Math.abs(centavos))}`;
+}
+
 /** Centavos para o texto do campo de valor, sem símbolo: 123456 -> "1.234,56". */
 export function centavosParaTexto(centavos: number): string {
   return formatadorSemSimbolo.format(centavos / 100);

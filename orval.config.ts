@@ -22,6 +22,9 @@ export default defineConfig({
         mutator: { path: 'src/compartilhado/api/cliente-http.ts', name: 'clienteHttp' },
         fetch: { includeHttpResponseReturnType: false },
         query: { signal: true },
+        // O projeto usa `exactOptionalPropertyTypes`: o mock omite o campo opcional em vez de
+        // escrever `undefined` nele.
+        mock: { exactOptional: true },
       },
     },
   },

@@ -38,4 +38,18 @@ describe('PainelFlutuante', () => {
     await userEvent.keyboard('{Escape}');
     expect(aoMudarAberto).toHaveBeenCalledWith(false);
   });
+
+  it('mostra o rodapé quando informado', async () => {
+    render(
+      <PainelFlutuante
+        titulo="Avisos"
+        aberto
+        gatilho={<button type="button">A</button>}
+        rodape={<a href="/x">Ver todas</a>}
+      >
+        <p>Lista</p>
+      </PainelFlutuante>,
+    );
+    expect(await screen.findByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/x');
+  });
 });

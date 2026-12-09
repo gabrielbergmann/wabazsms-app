@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import { Menu, Plus, PlusCircle } from 'lucide-react';
 import { Link } from 'react-router';
-import { opcoesConsultaSaldo } from '@/compartilhado/api/contrato-provisorio';
+import { useObterCarteira } from '@/compartilhado/api/gerado/hooks/carteira/carteira';
 import { usePermissao } from '@/compartilhado/hooks/use-permissao';
 import { useSessao } from '@/compartilhado/hooks/use-sessao';
 import { Botao, classesBotao } from '@/compartilhado/ui/botao';
@@ -12,7 +11,7 @@ import { Notificacoes } from './notificacoes';
 
 function ChipSaldo({ comLink }: { comLink: boolean }) {
   // O chip some com erro em vez de abrir toast: a carteira mostra o erro com detalhe.
-  const saldo = useQuery({ ...opcoesConsultaSaldo(), meta: { erroTratadoNaTela: true } });
+  const saldo = useObterCarteira({ query: { meta: { erroTratadoNaTela: true } } });
   const valor =
     saldo.data === undefined ? '—' : formatarDinheiro(saldo.data.saldoDisponivelCentavos);
   const conteudo = (

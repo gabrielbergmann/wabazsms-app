@@ -11,6 +11,7 @@ import { rotasCarteira } from '@/funcionalidades/carteira/rotas';
 import { rotasConta } from '@/funcionalidades/conta/rotas';
 import { rotasIntegracoesMeta } from '@/funcionalidades/integracoes-meta/rotas';
 import { rotasLandings } from '@/funcionalidades/landings/rotas';
+import { rotasNotificacoes } from '@/funcionalidades/notificacoes/rotas';
 import { rotasOrganizacao } from '@/funcionalidades/organizacao/rotas';
 import { rotasPedidos } from '@/funcionalidades/pedidos/rotas';
 import { rotasPlataforma } from '@/funcionalidades/plataforma/rotas';
@@ -77,6 +78,7 @@ export function criarRotas(queryClient: QueryClient): RouteObject[] {
             ...rotasCarteira,
             ...rotasOrganizacao,
             ...rotasConta,
+            ...rotasNotificacoes,
             ...rotasPlataforma,
           ]),
         },

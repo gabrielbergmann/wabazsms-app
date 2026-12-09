@@ -36,7 +36,12 @@ test.describe('acesso com rede simulada', () => {
     await api.responder('GET', '/v1/carteira', 200, {
       saldoDisponivelCentavos: 0,
       saldoReservadoCentavos: 0,
+      termos: { versaoAtual: '2026-11', url: '/termos/carteira', aceitos: true },
+      recarga: { minimaCentavos: 1_000, maximaCentavos: 200_000 },
     });
+    const paginaVazia = { itens: [], total: 0, pagina: 1, tamanho: 5 };
+    await api.responder('GET', '/v1/carteira/lancamentos', 200, paginaVazia);
+    await api.responder('GET', '/v1/recargas', 200, paginaVazia);
     await api.responder('GET', '/v1/notificacoes', 200, {
       itens: [],
       total: 0,

@@ -8,6 +8,15 @@ import { RouterProvider } from 'react-router/dom';
 import type { SessaoAtual } from '@/compartilhado/api/gerado/modelos';
 import * as toast from '@/compartilhado/ui/toast';
 import { FonteFalsa } from '@/testes/fonte-eventos-falsa';
+import { CONFIGURACAO_META_DESATIVADA } from '@/testes/meta';
+import { carteiraDeTeste, precosDeTeste } from '@/testes/pedidos';
+import {
+  pagina,
+  painelDeTeste,
+  provedorDeTeste,
+  recargaPlataformaDeTeste,
+  sessaoPlataforma,
+} from '@/testes/plataforma';
 import { criarClienteTeste, organizacaoDeTeste, sessaoDeTeste } from '@/testes/renderizar';
 import { servidor, URL_API } from '@/testes/servidor-msw';
 import { instalarTurnstileFalso, removerTurnstileFalso } from '@/testes/turnstile-falso';
@@ -19,6 +28,9 @@ interface Chamadas {
   saidas: number;
   lidas: number;
 }
+
+/** Contador do sino nos testes; o RF28 troca para mais de 9. */
+let totalNaoLidas = 1;
 
 function simularApi(sessao: SessaoAtual | number, chamadas: Chamadas) {
   servidor.use(
@@ -33,7 +45,23 @@ function simularApi(sessao: SessaoAtual | number, chamadas: Chamadas) {
           : HttpResponse.json(sessao),
     ),
     http.get(`${URL_API}/v1/carteira`, () =>
-      HttpResponse.json({ saldoDisponivelCentavos: 15000, saldoReservadoCentavos: 1300 }),
+      HttpResponse.json(carteiraDeTeste({ saldoDisponivelCentavos: 15000 })),
+    ),
+    http.get(`${URL_API}/v1/precos`, () => HttpResponse.json(precosDeTeste())),
+    http.get(`${URL_API}/v1/meta/configuracao`, () =>
+      HttpResponse.json(CONFIGURACAO_META_DESATIVADA),
+    ),
+    http.get(`${URL_API}/v1/pedidos`, () =>
+      HttpResponse.json({ itens: [], pagina: 1, tamanho: 20, total: 0 }),
+    ),
+    http.get(`${URL_API}/v1/pedidos/:id`, () =>
+      HttpResponse.json(
+        { codigo: 'PEDIDO_NAO_ENCONTRADO', detail: 'Pedido não encontrado.', rastreio: 'r-404' },
+        { status: 404 },
+      ),
+    ),
+    http.get(`${URL_API}/v1/membros`, () =>
+      HttpResponse.json({ itens: [], pagina: 1, tamanho: 100, total: 0 }),
     ),
     http.get(`${URL_API}/v1/notificacoes`, () =>
       HttpResponse.json({
@@ -60,7 +88,7 @@ function simularApi(sessao: SessaoAtual | number, chamadas: Chamadas) {
         total: 2,
         pagina: 1,
         tamanho: 8,
-        totalNaoLidas: 1,
+        totalNaoLidas,
       }),
     ),
     http.put(`${URL_API}/v1/sessao/organizacao-ativa`, async ({ request }) => {
@@ -90,6 +118,13 @@ function simularApi(sessao: SessaoAtual | number, chamadas: Chamadas) {
     http.get(`${URL_API}/v1/autenticacao/opcoes`, () =>
       HttpResponse.json({ googleHabilitado: false }),
     ),
+    http.get(`${URL_API}/v1/plataforma/painel`, () => HttpResponse.json(painelDeTeste())),
+    http.get(`${URL_API}/v1/plataforma/provedores`, () =>
+      HttpResponse.json({ itens: [provedorDeTeste()] }),
+    ),
+    http.get(`${URL_API}/v1/plataforma/recargas`, () =>
+      HttpResponse.json(pagina([recargaPlataformaDeTeste({ id: 'abc' })])),
+    ),
   );
 }
 
@@ -112,9 +147,12 @@ function comPerfil(perfil: 'ADMIN' | 'OPERADOR' | 'FINANCEIRO') {
 }
 
 const menuPrincipal = () => screen.getAllByRole('navigation', { name: 'Menu principal' })[0]!;
+/** Cabeçalho do app: o primeiro `banner` (os cartões da página também têm `<header>`). */
+const cabecalhoApp = () => screen.getAllByRole('banner')[0]!;
 
 describe('roteador e casca do app', () => {
   beforeEach(() => {
+    totalNaoLidas = 1;
     FonteFalsa.criadas = [];
     vi.stubGlobal('EventSource', FonteFalsa);
     instalarTurnstileFalso();
@@ -133,9 +171,7 @@ describe('roteador e casca do app', () => {
 
   it('Admin vê o menu da organização, o saldo e os atalhos do cabeçalho', async () => {
     montar('/');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Visão geral' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeInTheDocument();
     const menu = menuPrincipal();
     expect(within(menu).getByRole('link', { name: 'Visão geral' })).toHaveAttribute(
       'aria-current',
@@ -152,12 +188,13 @@ describe('roteador e casca do app', () => {
       expect(within(menu).getByRole('link', { name: item })).toBeInTheDocument();
     }
     expect(within(menu).queryByRole('link', { name: 'Provedores' })).toBeNull();
-    expect(await screen.findByText('R$ 150,00')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Saldo R\$ 150,00/ })).toHaveAttribute(
+    const cabecalho = cabecalhoApp();
+    expect(await within(cabecalho).findByText('R$ 150,00')).toBeInTheDocument();
+    expect(within(cabecalho).getByRole('link', { name: /Saldo R\$ 150,00/ })).toHaveAttribute(
       'href',
       '/carteira',
     );
-    expect(screen.getByRole('link', { name: 'Adicionar saldo' })).toHaveAttribute(
+    expect(within(cabecalho).getByRole('link', { name: 'Adicionar saldo' })).toHaveAttribute(
       'href',
       '/carteira/recarga',
     );
@@ -169,18 +206,19 @@ describe('roteador e casca do app', () => {
 
   it('Operador em /carteira volta ao início e não vê o financeiro', async () => {
     const { roteador } = montar('/carteira', comPerfil('OPERADOR'));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Visão geral' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeInTheDocument();
     expect(roteador.state.location.pathname).toBe('/');
     const menu = menuPrincipal();
     expect(within(menu).queryByRole('link', { name: 'Carteira' })).toBeNull();
     expect(within(menu).queryByRole('link', { name: 'Equipe' })).toBeNull();
+    // Spec 006, ADR-001: o Operador vê as telas da Meta (só leitura e sincronizar).
+    expect(within(menu).getByRole('link', { name: 'Contas Meta' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Gestão de BMs' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Adicionar saldo' })).toBeNull();
     expect(
-      within(screen.getByRole('banner')).getByRole('link', { name: 'Comprar número' }),
+      within(cabecalhoApp()).getByRole('link', { name: 'Comprar número' }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('R$ 150,00')).toBeInTheDocument();
+    expect(await within(cabecalhoApp()).findByText('R$ 150,00')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Saldo/ })).toBeNull();
   });
 
@@ -195,9 +233,9 @@ describe('roteador e casca do app', () => {
       'page',
     );
     expect(within(menu).queryByRole('link', { name: 'Comprar número' })).toBeNull();
-    expect(
-      within(screen.getByRole('banner')).queryByRole('link', { name: 'Comprar número' }),
-    ).toBeNull();
+    expect(within(menu).queryByRole('link', { name: 'Contas Meta' })).toBeNull();
+    expect(within(menu).queryByRole('link', { name: 'Gestão de BMs' })).toBeNull();
+    expect(within(cabecalhoApp()).queryByRole('link', { name: 'Comprar número' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Adicionar saldo' })).toBeInTheDocument();
   });
 
@@ -231,7 +269,7 @@ describe('roteador e casca do app', () => {
     ).toBeInTheDocument();
     expect(roteador.state.location.pathname).toBe('/plataforma');
     const menu = menuPrincipal();
-    expect(within(menu).getByRole('link', { name: 'Ajustes e estornos' })).toBeInTheDocument();
+    expect(within(menu).queryByRole('link', { name: 'Ajustes e estornos' })).toBeNull();
     expect(within(menu).queryByRole('link', { name: 'Carteira' })).toBeNull();
     expect(screen.queryByText(/Saldo/)).toBeNull();
     expect(screen.getByRole('button', { name: /Organização: Plataforma/ })).toHaveTextContent(
@@ -325,7 +363,7 @@ describe('roteador e casca do app', () => {
 
   it('sair pede confirmação, encerra a sessão e vai para a entrada', async () => {
     const { usuario, chamadas, roteador } = montar('/');
-    await screen.findByRole('heading', { level: 1, name: 'Visão geral' });
+    await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' });
     await usuario.click(screen.getAllByRole('button', { name: /Conta de Ana Souza/ })[0]!);
     await usuario.click(await screen.findByRole('menuitem', { name: 'Sair' }));
     const dialogo = await screen.findByRole('dialog', { name: 'Sair da conta?' });
@@ -338,7 +376,7 @@ describe('roteador e casca do app', () => {
 
   it('"Minha conta" no menu do usuário leva à conta', async () => {
     const { usuario, roteador } = montar('/');
-    await screen.findByRole('heading', { level: 1, name: 'Visão geral' });
+    await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' });
     await usuario.click(screen.getAllByRole('button', { name: /Conta de Ana Souza/ })[0]!);
     await usuario.click(await screen.findByRole('menuitem', { name: 'Minha conta' }));
     await vi.waitFor(() => {
@@ -360,9 +398,71 @@ describe('roteador e casca do app', () => {
     });
   });
 
+  it('o sino conta até "9+" e "Ver todas" abre a página de notificações (RF28)', async () => {
+    totalNaoLidas = 12;
+    const { usuario, roteador } = montar('/');
+    const sino = await screen.findByRole('button', { name: 'Notificações, 12 não lidas' });
+    expect(sino).toHaveTextContent('9+');
+    await usuario.click(sino);
+    const painel = await screen.findByRole('dialog', { name: 'Notificações' });
+    await usuario.click(within(painel).getByRole('link', { name: 'Ver todas' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Notificações' }),
+    ).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/notificacoes');
+    expect(screen.queryByRole('dialog', { name: 'Notificações' })).toBeNull();
+  });
+
+  it('clicar numa notificação com link interno marca como lida e navega', async () => {
+    const { usuario, roteador, chamadas } = montar('/');
+    await usuario.click(await screen.findByRole('button', { name: 'Notificações, 1 não lidas' }));
+    const painel = await screen.findByRole('dialog', { name: 'Notificações' });
+    await usuario.click(within(painel).getByRole('button', { name: /Código recebido/ }));
+    await vi.waitFor(() => {
+      expect(roteador.state.location.pathname).toBe('/pedidos/0193');
+    });
+    expect(chamadas.lidas).toBe(1);
+  });
+
+  it('as páginas da spec 003 carregam sob demanda nas suas rotas', async () => {
+    const { roteador } = montar('/pedidos/novo');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Comprar número' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /^Silver/ })).toBeInTheDocument();
+    await roteador.navigate('/pedidos/0193a3f2-2222-7000-8000-000000000001');
+    expect(
+      await screen.findByRole('heading', { name: 'Pedido não encontrado' }),
+    ).toBeInTheDocument();
+  });
+
+  it('as páginas da spec 006 carregam sob demanda, para Admin e Operador', async () => {
+    const { roteador } = montar('/integracoes/contas-meta', comPerfil('OPERADOR'));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Contas Meta' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('A integração com a Meta não está configurada neste ambiente.'),
+    ).toBeInTheDocument();
+    await roteador.navigate('/integracoes/bms');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Gestão de BMs' }),
+    ).toBeInTheDocument();
+    await roteador.navigate('/integracoes/bms/0193a3f2-4444-7000-8000-000000000001');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Conta Meta' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Financeiro em /integracoes/contas-meta volta ao início', async () => {
+    const { roteador } = montar('/integracoes/contas-meta', comPerfil('FINANCEIRO'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/');
+  });
+
   it('no celular o menu abre numa gaveta e fecha ao navegar', async () => {
     const { usuario, roteador } = montar('/');
-    await screen.findByRole('heading', { level: 1, name: 'Visão geral' });
+    await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' });
     await usuario.click(screen.getByRole('button', { name: 'Abrir menu' }));
     const gaveta = await screen.findByRole('dialog', { name: 'Menu' });
     await usuario.click(within(gaveta).getByRole('link', { name: 'Carteira' }));
@@ -398,7 +498,7 @@ describe('roteador e casca do app', () => {
 
   it('voltar externo em /cadastro com sessão leva ao início', async () => {
     const { roteador } = montar('/cadastro?voltar=https%3A%2F%2Fmal.example');
-    await screen.findByRole('heading', { level: 1, name: 'Visão geral' });
+    await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' });
     expect(roteador.state.location.pathname).toBe('/');
   });
 
@@ -422,7 +522,7 @@ describe('roteador e casca do app', () => {
 
   it('o aviso de 2FA aparece fora da conta e some com "Agora não" (RF43)', async () => {
     const { usuario } = montar('/', sessaoDeTeste({}, { exigeSegundoFator: true }));
-    await screen.findByRole('heading', { level: 1, name: 'Visão geral' });
+    await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' });
     expect(
       screen.getByText(
         'Ative a verificação em duas etapas para gerenciar equipe, Meta e integrações.',
@@ -442,6 +542,71 @@ describe('roteador e casca do app', () => {
     const { roteador } = montar('/plataforma', cronn);
     await screen.findByText('Para acessar esta área, ative a verificação em duas etapas.');
     expect(roteador.state.location.pathname).toBe('/conta/seguranca');
+  });
+
+  it('Suporte vê o menu "Plataforma" com as nove entradas (RF01 da spec 008)', async () => {
+    montar('/plataforma', sessaoPlataforma({ perfil: 'SUPORTE', permissoes: ['plataforma:ler'] }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Painel da plataforma' }),
+    ).toBeInTheDocument();
+    const menu = menuPrincipal();
+    const entradas = [
+      ['Painel', '/plataforma'],
+      ['Provedores', '/plataforma/provedores'],
+      ['Preços', '/plataforma/precos'],
+      ['Organizações', '/plataforma/organizacoes'],
+      ['Usuários', '/plataforma/usuarios'],
+      ['Pedidos', '/plataforma/pedidos'],
+      ['Recargas', '/plataforma/recargas'],
+      ['Landings', '/plataforma/landings'],
+      ['Auditoria', '/plataforma/auditoria'],
+    ] as const;
+    for (const [nome, caminho] of entradas) {
+      expect(within(menu).getByRole('link', { name: nome })).toHaveAttribute('href', caminho);
+    }
+    expect(within(menu).queryByRole('link', { name: 'Ajustes e estornos' })).toBeNull();
+  });
+
+  it('Admin de organização não vê o menu "Plataforma" e /plataforma volta ao início (RF01)', async () => {
+    const { roteador } = montar('/plataforma', comPerfil('ADMIN'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/');
+    const menu = menuPrincipal();
+    expect(within(menu).queryByRole('link', { name: 'Auditoria' })).toBeNull();
+    expect(within(menu).queryByRole('link', { name: 'Provedores' })).toBeNull();
+  });
+
+  it('Super Admin sem 2FA em /plataforma/pedidos vai para a segurança com voltar (RF02)', async () => {
+    const { roteador } = montar(
+      '/plataforma/pedidos',
+      sessaoPlataforma({ doisFatoresAtivo: false, permissoes: [] }),
+    );
+    await screen.findByText('Para acessar esta área, ative a verificação em duas etapas.');
+    expect(roteador.state.location.pathname).toBe('/conta/seguranca');
+    const busca = new URLSearchParams(roteador.state.location.search);
+    expect(busca.get('obrigatoria')).toBe('1');
+    expect(busca.get('voltar')).toBe('/plataforma/pedidos');
+  });
+
+  it('/admin/provedores leva a /plataforma/provedores (RF05)', async () => {
+    const { roteador } = montar('/admin/provedores', sessaoPlataforma());
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Provedores' }),
+    ).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/plataforma/provedores');
+  });
+
+  it('/admin/recargas/abc leva às recargas em análise com destaque (RF05)', async () => {
+    const { roteador } = montar('/admin/recargas/abc', sessaoPlataforma());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Recargas' })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/plataforma/recargas');
+    expect(roteador.state.location.search).toBe('?status=EM_ANALISE&destaque=abc');
+  });
+
+  it('/admin/provedores sem perfil de plataforma volta ao início (RF05)', async () => {
+    const { roteador } = montar('/admin/provedores', comPerfil('ADMIN'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/');
   });
 
   it('criarRoteador registra a navegação usada fora dos componentes', async () => {

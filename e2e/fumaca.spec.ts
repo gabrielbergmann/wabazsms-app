@@ -34,7 +34,7 @@ test.describe('fumaça do app', () => {
     await expect(menu.getByRole('link', { name: 'Carteira' })).toBeVisible();
     await expect(page.getByRole('banner').getByText('R$ 150,00')).toBeVisible();
     await expect(page.getByRole('button', { name: /Empresa X/ })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Notificações' })).toBeVisible();
   });
 

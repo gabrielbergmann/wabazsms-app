@@ -1,0 +1,147 @@
+import { screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw/http';
+import { describe, expect, it } from 'vitest';
+import { getObterSessaoAtualQueryKey } from '@/compartilhado/api/gerado/hooks/sessoes/sessoes';
+import type { BmMetaDetalhe } from '@/compartilhado/api/gerado/modelos';
+import {
+  bmDetalheDeTeste,
+  CONFIGURACAO_META_DESATIVADA,
+  configuracaoMetaDeTeste,
+  ID_BM,
+  numeroDeTeste,
+  wabaDeTeste,
+} from '@/testes/meta';
+import { criarClienteTeste, renderizar, sessaoDeTeste } from '@/testes/renderizar';
+import { servidor, URL_API } from '@/testes/servidor-msw';
+import { TEXTO_META_DESATIVADA } from '../componentes/aviso-meta-desativada';
+import { AVISO_REAUTORIZAR } from '../componentes/cartao-bm';
+import { PaginaDetalheBm } from './pagina-detalhe-bm';
+
+function simular(
+  bm: BmMetaDetalhe | (() => Response) = bmDetalheDeTeste(),
+  configuracao = configuracaoMetaDeTeste(),
+) {
+  servidor.use(
+    http.get(`${URL_API}/v1/meta/configuracao`, () => HttpResponse.json(configuracao)),
+    http.get(`${URL_API}/v1/meta/bms/:id`, () =>
+      typeof bm === 'function' ? bm() : HttpResponse.json(bm),
+    ),
+    http.get(`${URL_API}/v1/meta/wabas/:id/numeros`, () =>
+      HttpResponse.json({
+        itens: [
+          numeroDeTeste(),
+          numeroDeTeste({
+            id: 'n-2',
+            numeroExibicao: '+55 11 90000-0000',
+            nomeVerificado: null,
+            nomeSolicitado: 'Loja Nova',
+            statusNome: 'PENDING_REVIEW',
+            qualidade: 'PURPLE',
+            status: 'FLAGGED',
+          }),
+        ],
+      }),
+    ),
+  );
+}
+
+function montar(id = ID_BM) {
+  const cliente = criarClienteTeste();
+  cliente.setQueryData(getObterSessaoAtualQueryKey(), sessaoDeTeste());
+  return renderizar(<p>fora</p>, {
+    caminho: `/integracoes/bms/${id}`,
+    cliente,
+    rotasExtras: [{ path: '/integracoes/bms/:idBm', element: <PaginaDetalheBm /> }],
+  });
+}
+
+describe('PaginaDetalheBm (RF14, RF15)', () => {
+  it('mostra os dados da BM e, por WABA, a tabela de números com rótulos traduzidos', async () => {
+    simular();
+    montar();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Loja Exemplo BM' })).toBeVisible();
+    expect(screen.getByText('111111111111111')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Atendimento' })).toBeInTheDocument();
+    const tabela = await screen.findByRole('table', { name: 'Números da WABA Atendimento' });
+    const [, primeira, segunda] = within(tabela).getAllByRole('row');
+    expect(primeira).toHaveTextContent('+55 11 98842-7310');
+    expect(primeira).toHaveTextContent('Loja Exemplo');
+    expect(primeira).toHaveTextContent('Aprovado');
+    expect(primeira).toHaveTextContent('Alta');
+    expect(primeira).toHaveTextContent('Conectado');
+    expect(segunda).toHaveTextContent('Loja Nova');
+    expect(segunda).toHaveTextContent('Em análise');
+    expect(segunda).toHaveTextContent('Desconhecida');
+    expect(segunda).toHaveTextContent('valor da Meta: PURPLE');
+    expect(segunda).toHaveTextContent('Sinalizado');
+  });
+
+  it('BM que exige reautorização e com erro de sincronização avisa', async () => {
+    simular(
+      bmDetalheDeTeste({
+        status: 'EXIGE_REAUTORIZACAO',
+        erroSincronizacao: 'A Meta recusou o token.',
+        ultimaSincronizacaoEm: null,
+        maxNumeros: null,
+      }),
+    );
+    montar();
+    expect(await screen.findByText(AVISO_REAUTORIZAR)).toBeInTheDocument();
+    expect(screen.getByText('A Meta recusou o token.')).toBeInTheDocument();
+    expect(screen.getByText('Ainda não sincronizada')).toBeInTheDocument();
+  });
+
+  it('sem WABAs mostra o vazio', async () => {
+    simular(bmDetalheDeTeste({}, []));
+    montar();
+    expect(await screen.findByText('Nenhuma WABA nesta conta')).toBeInTheDocument();
+  });
+
+  it('WABA indisponível mostra o motivo', async () => {
+    simular(
+      bmDetalheDeTeste({}, [
+        wabaDeTeste({ disponivelParaAtivacao: false, motivoIndisponivel: 'Limite de números.' }),
+      ]),
+    );
+    montar();
+    expect(await screen.findByText('Limite de números.')).toBeInTheDocument();
+  });
+
+  it('404 mostra "Conta Meta não encontrada" com o caminho de volta', async () => {
+    simular(() =>
+      HttpResponse.json(
+        { detail: 'Conta Meta não encontrada.', codigo: 'META_BM_NAO_ENCONTRADA' },
+        { status: 404 },
+      ),
+    );
+    montar('0193a3f2-4444-7000-8000-0000000000ff');
+    expect(await screen.findByText('Conta Meta não encontrada')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar para a Gestão de BMs' })).toHaveAttribute(
+      'href',
+      '/integracoes/bms',
+    );
+  });
+
+  it('outro erro aparece no aviso', async () => {
+    simular(() => HttpResponse.json({ detail: 'Falhou.', codigo: 'X' }, { status: 500 }));
+    montar();
+    expect(await screen.findByText('Falhou.')).toBeInTheDocument();
+  });
+
+  it('erro nos números aparece no cartão da WABA', async () => {
+    simular();
+    servidor.use(
+      http.get(`${URL_API}/v1/meta/wabas/:id/numeros`, () =>
+        HttpResponse.json({ detail: 'Números indisponíveis.', codigo: 'X' }, { status: 503 }),
+      ),
+    );
+    montar();
+    expect(await screen.findByText('Números indisponíveis.')).toBeInTheDocument();
+  });
+
+  it('desativada mostra o aviso', async () => {
+    simular(bmDetalheDeTeste(), CONFIGURACAO_META_DESATIVADA);
+    montar();
+    expect(await screen.findByText(TEXTO_META_DESATIVADA)).toBeInTheDocument();
+  });
+});

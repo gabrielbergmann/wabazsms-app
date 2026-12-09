@@ -16,7 +16,9 @@ export const permissoes = {
   visaoGeral: TODOS,
   comprarNumero: ['ADMIN', 'OPERADOR'],
   verPedidos: ['ADMIN', 'OPERADOR', 'FINANCEIRO'],
-  integracoes: ['ADMIN'],
+  // Telas da Meta: Admin e Operador (`meta:ler`); as ações de `meta:gerenciar` ficam na tela
+  // (spec 006, ADR-001).
+  integracoes: ['ADMIN', 'OPERADOR'],
   landings: ['ADMIN', 'OPERADOR'],
   carteira: ['ADMIN', 'FINANCEIRO'],
   organizacao: ['ADMIN'],

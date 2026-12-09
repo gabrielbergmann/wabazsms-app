@@ -11,11 +11,10 @@
 |-------|-------|
 | ID | 005 |
 | Slug | `organizacao-integracoes` |
-| Status | Bloqueada |
+| Status | Concluída |
 | Criada em | 2026-12-03 |
-| Atualizada em | 2026-12-03 |
+| Atualizada em | 2026-12-08 |
 | Responsável | Gabriel (decisões provisórias do agente) |
-| Motivo do bloqueio | Aguardando spec 009 da API (chaves de API e webhooks: RF21 a RF25, RF27 a RF39). Organização, equipe, convites e o link da documentação (RF01 a RF20, RF26, RF40) estão implementados; `/organizacao/api` mostra "em breve" (ADR-034 do `prd.md`). |
 
 ## Objetivo
 
@@ -518,6 +517,37 @@ em nova aba.
   gravação (descartados) seriam dado falso.
 - **Consequências:** registrado em "Fora do escopo" e como lacuna para o produto decidir.
 
+### ADR-009 — Detalhes de tela das integrações definidos na execução (atende: RF24, RF31, RF32, RF35, RF37, RF38)
+- **Decisão:**
+  - as tentativas da entrega aparecem na gaveta com `LinhaDoTempo`, não com `TabelaDados`;
+  - o corpo da entrega não tem rolagem própria e ganha o botão "Copiar corpo";
+  - "Reenviar" fica escondido para entrega `PENDENTE`;
+  - erros de reenviar, testar e ligar ou desligar o webhook vão em toast, com `detail` e rastreio;
+  - o interruptor "Ativo" grava no cache a resposta do `PATCH` (sem segredo) e invalida a lista;
+  - remover o webhook apaga a consulta do detalhe antes de navegar;
+  - revogar uma chave que já sumiu (404) fecha a confirmação, mostra o toast e recarrega;
+  - edição sem alteração fecha sem chamar a API;
+  - os IPs são validados no app só em quantidade (até 20) e tamanho (até 64), e o formato fica com a API;
+  - o botão de criar no cabeçalho acompanha a aba, que fica na URL (`?aba=chaves|webhooks`);
+  - os mapas de escopo, evento e status ficam em `funcionalidades/organizacao/dominio/integracoes.ts`.
+- **Motivo:**
+  - **Gaveta:** com 440 px a tabela rolava sem conteúdo focável, e o axe acusou `scrollable-region-focusable`.
+  - **Reenviar e erros:** a API responde 409 ao reenviar uma entrega `PENDENTE`, e os textos e erros seguem o mesmo padrão das telas de equipe.
+
+### ADR-010 — Ajustes ao contrato real da API de integrações (atende: RF25, RF29, RF36, RF38)
+- **Decisão:**
+  - o reenvio trata também 409 `WEBHOOK_ENTREGA_EM_ANDAMENTO` e 422 `WEBHOOK_INATIVO`, em toast;
+  - o limite de webhooks (`WEBHOOK_LIMITE`) é tratado no cadastro e, se vier, na edição;
+  - o limite de 2048 caracteres da URL fica com a API;
+  - as listas de chaves e webhooks não têm paginação, porque a API devolve só `{ itens }`;
+  - as tentativas vêm de `historicoTentativas`;
+  - um 400 de validação de IPs sem campo conhecido cai no aviso geral, e `API_IPS_INVALIDOS` vai para o campo IPs.
+- **Motivo:** o contrato publicado vale sobre o texto da spec.
+
+### ADR-011 — Fim do "em breve" em `/organizacao/api` (atende: RF21 a RF39)
+- **Decisão:** `/organizacao/api` passa a ter as abas "Chaves de API" e "Webhooks". A rota de detalhe `organizacao/api/webhooks/:idWebhook` é registrada atrás da guarda de 2FA, e o estado "em breve" é removido. Isso substitui a ADR-034 do `prd.md`.
+- **Motivo:** a spec 009 da API publicou as rotas de chaves e webhooks, que eram o motivo do bloqueio.
+
 ## Riscos e trade-offs
 
 - Admin rebaixa o próprio perfil e perde acesso à tela → a sessão é recarregada e a guarda
@@ -558,23 +588,23 @@ em nova aba.
 - [x] (RF18) SE a API responder 409 `ORGANIZACAO_CONVITE_PENDENTE_EXISTENTE`, o `detail` DEVE aparecer no campo e-mail. _(Vitest com MSW)_
 - [x] (RF19) SE o reenvio responder 429 `ORGANIZACAO_CONVITE_REENVIO_MUITO_CEDO`, o `detail` DEVE aparecer em toast de erro. _(Vitest com MSW)_
 - [x] (RF20) QUANDO "Cancelar convite" for confirmado, o app DEVE chamar `POST /v1/convites/{id}/cancelar` e a linha DEVE passar a "Cancelado". _(Vitest com MSW)_
-- [ ] (RF21) A tabela de chaves NÃO DEVE conter nenhum valor além do `prefixo` para identificar a chave. _(Vitest)_
-- [ ] (RF22, RF23, RNF01) QUANDO a chave for criada, o `Modal` DEVE mostrar a `chave` e o `aviso`; depois de "Já copiei", o texto da chave NÃO DEVE existir no documento nem em nenhuma entrada do `QueryCache` e do `MutationCache`. _(Vitest)_
-- [ ] (RF24) QUANDO "Revogar" for confirmado, o app DEVE chamar `POST /v1/integracoes/chaves-api/{id}/revogar` e a linha DEVE mostrar "Revogada". _(Vitest com MSW)_
-- [ ] (RF25) SE a criação responder 400 `API_IPS_INVALIDOS`, o `detail` DEVE aparecer no campo IPs. _(Vitest com MSW)_
+- [x] (RF21) A tabela de chaves NÃO DEVE conter nenhum valor além do `prefixo` para identificar a chave. _(Vitest)_
+- [x] (RF22, RF23, RNF01) QUANDO a chave for criada, o `Modal` DEVE mostrar a `chave` e o `aviso`; depois de "Já copiei", o texto da chave NÃO DEVE existir no documento nem em nenhuma entrada do `QueryCache` e do `MutationCache`. _(Vitest)_
+- [x] (RF24) QUANDO "Revogar" for confirmado, o app DEVE chamar `POST /v1/integracoes/chaves-api/{id}/revogar` e a linha DEVE mostrar "Revogada". _(Vitest com MSW)_
+- [x] (RF25) SE a criação responder 400 `API_IPS_INVALIDOS`, o `detail` DEVE aparecer no campo IPs. _(Vitest com MSW)_
 - [x] (RF26) O link "Documentação da API" DEVE apontar para `VITE_API_URL` + `/v1/docs` com `target="_blank"` e `rel="noopener noreferrer"`. _(Vitest)_
-- [ ] (RF27, RF28) QUANDO o webhook for cadastrado, o `segredo` DEVE aparecer uma vez com `BotaoCopiar` e sumir do documento ao fechar. _(Vitest)_
-- [ ] (RF29) SE a API responder 400 `WEBHOOK_URL_NAO_PERMITIDA`, o `detail` DEVE aparecer no campo URL. _(Vitest com MSW)_
-- [ ] (RF30) Com `ativo: false`, `desativadoMotivo` preenchido e `falhasSeguidas: 10`, o detalhe DEVE exibir o motivo e "10 entregas seguidas falharam.". _(Vitest)_
-- [ ] (RF31) QUANDO o `Interruptor` "Ativo" for ligado, o app DEVE chamar `PATCH /v1/integracoes/webhooks/{id}` com `{ "ativo": true }`. _(Vitest com MSW)_
-- [ ] (RF32) QUANDO só a descrição for editada, o corpo do `PATCH` DEVE conter só `descricao`. _(Vitest com MSW)_
-- [ ] (RF33) QUANDO "Rotacionar segredo" for confirmado, o novo segredo DEVE aparecer uma vez com o aviso "O segredo atual deixa de valer: atualize o seu sistema com o novo.". _(Vitest com MSW)_
-- [ ] (RF34) QUANDO "Enviar teste" for usado, o app DEVE chamar `POST /v1/integracoes/webhooks/{id}/testar`, exibir o toast e invalidar as entregas; SE responder 422 `WEBHOOK_INATIVO`, DEVE exibir o `detail`. _(Vitest com MSW)_
-- [ ] (RF35) QUANDO "Remover webhook" for confirmado, o app DEVE chamar `DELETE /v1/integracoes/webhooks/{id}` e navegar para `/organizacao/api?aba=webhooks`. _(Vitest)_
-- [ ] (RF36) A lista de entregas DEVE aplicar `?status=FALHOU` na consulta e "Atualizar" DEVE refazer a consulta. _(Vitest com MSW)_
-- [ ] (RF37, RNF02) QUANDO a entrega tiver corpo com o texto `script`, a `Gaveta` DEVE exibi-lo como texto, sem criar elemento `script` no documento. _(Vitest)_
-- [ ] (RF38) QUANDO "Reenviar" for usado, o app DEVE chamar `POST .../entregas/{entregaId}/reenviar` e exibir "Entrega reenviada.". _(Vitest com MSW)_
-- [ ] (RF39) O detalhe do webhook DEVE exibir a instrução com "X-WabazSMS-Assinatura" e "HMAC-SHA256". _(Vitest)_
+- [x] (RF27, RF28) QUANDO o webhook for cadastrado, o `segredo` DEVE aparecer uma vez com `BotaoCopiar` e sumir do documento ao fechar. _(Vitest)_
+- [x] (RF29) SE a API responder 400 `WEBHOOK_URL_NAO_PERMITIDA`, o `detail` DEVE aparecer no campo URL. _(Vitest com MSW)_
+- [x] (RF30) Com `ativo: false`, `desativadoMotivo` preenchido e `falhasSeguidas: 10`, o detalhe DEVE exibir o motivo e "10 entregas seguidas falharam.". _(Vitest)_
+- [x] (RF31) QUANDO o `Interruptor` "Ativo" for ligado, o app DEVE chamar `PATCH /v1/integracoes/webhooks/{id}` com `{ "ativo": true }`. _(Vitest com MSW)_
+- [x] (RF32) QUANDO só a descrição for editada, o corpo do `PATCH` DEVE conter só `descricao`. _(Vitest com MSW)_
+- [x] (RF33) QUANDO "Rotacionar segredo" for confirmado, o novo segredo DEVE aparecer uma vez com o aviso "O segredo atual deixa de valer: atualize o seu sistema com o novo.". _(Vitest com MSW)_
+- [x] (RF34) QUANDO "Enviar teste" for usado, o app DEVE chamar `POST /v1/integracoes/webhooks/{id}/testar`, exibir o toast e invalidar as entregas; SE responder 422 `WEBHOOK_INATIVO`, DEVE exibir o `detail`. _(Vitest com MSW)_
+- [x] (RF35) QUANDO "Remover webhook" for confirmado, o app DEVE chamar `DELETE /v1/integracoes/webhooks/{id}` e navegar para `/organizacao/api?aba=webhooks`. _(Vitest)_
+- [x] (RF36) A lista de entregas DEVE aplicar `?status=FALHOU` na consulta e "Atualizar" DEVE refazer a consulta. _(Vitest com MSW)_
+- [x] (RF37, RNF02) QUANDO a entrega tiver corpo com o texto `script`, a `Gaveta` DEVE exibi-lo como texto, sem criar elemento `script` no documento. _(Vitest)_
+- [x] (RF38) QUANDO "Reenviar" for usado, o app DEVE chamar `POST .../entregas/{entregaId}/reenviar` e exibir "Entrega reenviada.". _(Vitest com MSW)_
+- [x] (RF39) O detalhe do webhook DEVE exibir a instrução com "X-WabazSMS-Assinatura" e "HMAC-SHA256". _(Vitest)_
 - [x] (RF40) QUANDO um Admin com `exigeSegundoFator: true` abrir `/organizacao/equipe`, o app DEVE ir para `/conta/seguranca?obrigatoria=1&voltar=%2Forganizacao%2Fequipe`. _(Vitest, roteador)_
 - [x] (RNF03) Os testes de componente DEVEM localizar diálogos, menus e interruptores por papel e nome acessível. _(Vitest)_
 - [x] (RNF05) `pnpm check` DEVE passar com cobertura ≥ 80%.

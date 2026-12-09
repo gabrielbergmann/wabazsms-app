@@ -17,5 +17,7 @@ export interface ProblemaDetalhado {
   codigo: string;
   /** Igual ao cabeçalho X-Request-Id */
   rastreio: string;
+  /** Só em CARTEIRA_SALDO_INSUFICIENTE: quanto falta recarregar, em centavos */
+  faltaCentavos?: number;
   erros?: ProblemaDetalhadoErrosItem[];
 }

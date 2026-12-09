@@ -3,7 +3,15 @@ import {
   MENSAGEM_ERRO_INESPERADO,
   MENSAGEM_MUITAS_TENTATIVAS,
 } from '@/compartilhado/api/mensagens-padrao';
+import {
+  caminhoSegundoFatorObrigatorio,
+  CODIGOS_SEGUNDO_FATOR_OBRIGATORIO,
+  ROTULO_ATIVAR_SEGUNDO_FATOR,
+} from '@/compartilhado/dominio/dois-fatores';
 import { exibirToast } from '@/compartilhado/ui/toast';
+
+/** Moram em `compartilhado/dominio/dois-fatores.ts` (as telas da plataforma também usam). */
+export { CODIGOS_SEGUNDO_FATOR_OBRIGATORIO, ROTULO_ATIVAR_SEGUNDO_FATOR };
 
 /** Telas de acesso: um 401 nelas é esperado e não leva de novo à entrada. */
 export const ROTAS_ACESSO = [
@@ -16,16 +24,8 @@ export const ROTAS_ACESSO = [
   '/convites/aceitar',
 ] as const;
 
-/** 403 de 2FA obrigatória: o da spec 003 da API e o da spec 010 (RF44 da spec 002). */
-export const CODIGOS_SEGUNDO_FATOR_OBRIGATORIO: readonly string[] = [
-  'ACESSO_SEGUNDO_FATOR_OBRIGATORIO',
-  'IDENTIDADE_SEGUNDO_FATOR_OBRIGATORIO',
-];
-
 /** 403 de organização bloqueada pela Cronn (spec 003 da API; RF04 da spec 005 do app). */
 export const CODIGO_ORGANIZACAO_BLOQUEADA = 'ORGANIZACAO_BLOQUEADA';
-
-export const ROTULO_ATIVAR_SEGUNDO_FATOR = 'Ativar verificação em duas etapas';
 
 export function ehRotaAcesso(caminho: string): boolean {
   return ROTAS_ACESSO.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));
@@ -85,7 +85,7 @@ export function criarTratadorErroGlobal({
     ) {
       // Sessão mantida: leva à ativação e volta à página atual depois (RF44).
       recarregarSessao();
-      const destino = `/conta/seguranca?obrigatoria=1&voltar=${encodeURIComponent(caminhoAtual())}`;
+      const destino = caminhoSegundoFatorObrigatorio(caminhoAtual());
       exibirToast({
         tom: 'erro',
         titulo: erro.detail,

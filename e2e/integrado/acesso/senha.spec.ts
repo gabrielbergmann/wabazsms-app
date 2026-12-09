@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { simularTurnstile } from '../../apoio/turnstile';
-import { criarContaDeTeste, novaContaDeTeste } from '../apoio/conta';
+import { criarContaDeTeste, entrarPelaTela, novaContaDeTeste } from '../apoio/conta';
 import { caminhoDoLink, lerLinkDoEmail } from '../apoio/mailpit';
 
 test('esqueci a senha, link do Mailpit, nova senha e login', async ({ page, context }) => {
@@ -22,8 +22,6 @@ test('esqueci a senha, link do Mailpit, nova senha e login', async ({ page, cont
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByText(/Senha alterada/)).toBeVisible();
 
-  await page.getByLabel('E-mail').fill(conta.email);
-  await page.getByLabel('Senha', { exact: false }).first().fill(novaSenha);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await entrarPelaTela(page, conta.email, novaSenha);
   await expect(page).not.toHaveURL(/\/entrar/);
 });

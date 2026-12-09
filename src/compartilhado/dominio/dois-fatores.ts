@@ -69,3 +69,16 @@ export function atributosCampoCodigo(modo: ModoCodigoDoisFatores) {
         spellCheck: false,
       };
 }
+
+/** 403 de 2FA obrigatória: o da spec 003 da API e o da spec 010 (RF44 da spec 002). */
+export const CODIGOS_SEGUNDO_FATOR_OBRIGATORIO: readonly string[] = [
+  'ACESSO_SEGUNDO_FATOR_OBRIGATORIO',
+  'IDENTIDADE_SEGUNDO_FATOR_OBRIGATORIO',
+];
+
+export const ROTULO_ATIVAR_SEGUNDO_FATOR = 'Ativar verificação em duas etapas';
+
+/** Destino da orientação de 2FA obrigatória (RF41, RF44 da spec 002), voltando depois a `caminho`. */
+export function caminhoSegundoFatorObrigatorio(caminho: string): string {
+  return `/conta/seguranca?obrigatoria=1&voltar=${encodeURIComponent(caminho)}`;
+}

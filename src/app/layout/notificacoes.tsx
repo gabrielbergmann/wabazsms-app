@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import {
   getListarNotificacoesQueryKey,
   useListarNotificacoes,
@@ -13,10 +14,16 @@ import { Botao } from '@/compartilhado/ui/botao';
 import { Carregando } from '@/compartilhado/ui/carregando';
 import { EstadoVazio } from '@/compartilhado/ui/estado-vazio';
 import { PainelFlutuante } from '@/compartilhado/ui/painel-flutuante';
-import { caminhoSeguro } from '@/compartilhado/utilitarios/caminho-seguro';
+import { caminhoInterno } from '@/compartilhado/utilitarios/caminho-seguro';
 import { formatarTempoRelativo } from '@/compartilhado/utilitarios/datas';
 
 export const TAMANHO_PAINEL_NOTIFICACOES = 8;
+const MAXIMO_CONTADOR = 9;
+
+/** Contador do sino (RF28 da spec 003): até "9+". */
+export function textoContador(naoLidas: number): string {
+  return naoLidas > MAXIMO_CONTADOR ? `${String(MAXIMO_CONTADOR)}+` : String(naoLidas);
+}
 
 /** Sino do cabeçalho com as notificações mais recentes (RF16). */
 export function Notificacoes() {
@@ -26,6 +33,7 @@ export function Notificacoes() {
     { query: { meta: { erroTratadoNaTela: true } } },
   );
   const navegar = useNavigate();
+  const [aberto, definirAberto] = useState(false);
   // Sem parâmetros, a chave gerada é o prefixo de todas as páginas de notificações.
   const atualizar = () =>
     queryClient.invalidateQueries({ queryKey: getListarNotificacoesQueryKey() });
@@ -36,12 +44,30 @@ export function Notificacoes() {
 
   function abrir(item: Notificacao) {
     if (!item.lida) marcarUma.mutate({ id: item.id });
-    if (item.link !== null) void navegar(caminhoSeguro(item.link));
+    // Só segue caminho interno; link externo ou malformado só marca como lida (RF30 da 003).
+    const destino = caminhoInterno(item.link);
+    if (destino !== null) {
+      definirAberto(false);
+      void navegar(destino);
+    }
   }
 
   return (
     <PainelFlutuante
       titulo="Notificações"
+      aberto={aberto}
+      aoMudarAberto={definirAberto}
+      rodape={
+        <Link
+          to="/notificacoes"
+          className="font-medium text-texto-2 hover:text-texto"
+          onClick={() => {
+            definirAberto(false);
+          }}
+        >
+          Ver todas
+        </Link>
+      }
       acoes={
         <Botao
           tamanho="sm"
@@ -66,8 +92,10 @@ export function Notificacoes() {
           {naoLidas > 0 && (
             <span
               aria-hidden="true"
-              className="absolute top-[5px] right-1.5 size-2 rounded-full border-2 border-fundo bg-destaque"
-            />
+              className="num absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full border-2 border-fundo bg-destaque px-[3px] text-[10px] leading-none font-semibold text-texto-inverso"
+            >
+              {textoContador(naoLidas)}
+            </span>
           )}
         </Botao>
       }

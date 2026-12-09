@@ -13,10 +13,11 @@ interface Mensagem {
 const TIPOS_LINK = {
   confirmacao: /https?:\/\/[^\s"'<>]+\/confirmar-email\?token=[\w-]{43}/,
   redefinicao: /https?:\/\/[^\s"'<>]+\/redefinir-senha\?token=[\w-]{43}/,
+  convite: /https?:\/\/[^\s"'<>]+\/convites\/aceitar\?token=[\w-]{43}/,
 } as const;
 
 /**
- * Último link de confirmação ou de redefinição enviado a `destinatario`, esperando até
+ * Último link de confirmação, de redefinição ou de convite enviado a `destinatario`, esperando até
  * 10 s pelo e-mail no Mailpit (spec 002, ADR-012).
  */
 export async function lerLinkDoEmail(

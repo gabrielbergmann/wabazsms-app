@@ -1,7 +1,12 @@
 import { test as base, expect } from '@playwright/test';
-import type { SaldoCarteira } from '../src/compartilhado/api/contrato-provisorio';
-import type { PaginaNotificacoes, SessaoAtual } from '../src/compartilhado/api/gerado/modelos';
+import type {
+  CarteiraResumo,
+  PaginaNotificacoes,
+  PaginaPedidos,
+  SessaoAtual,
+} from '../src/compartilhado/api/gerado/modelos';
 import { URL_API_SIMULADA } from './ambiente';
+import { simularSdkFacebook } from './apoio/facebook';
 import { simularTurnstile } from './apoio/turnstile';
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -9,10 +14,15 @@ type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 interface ApiSimulada {
   /** Responde `metodo caminho` (caminho com /v1, query string ignorada) com JSON. */
   responder: (metodo: Metodo, caminho: string, status: number, corpo?: unknown) => Promise<unknown>;
-  /** Sessão de administrador (2FA ativa) com organização ativa, saldo e notificações vazias. */
+  /**
+   * Sessão de administrador (2FA ativa) com organização ativa, saldo, notificações e pedidos
+   * vazios (a visão geral lista pedidos) e a integração com a Meta desativada (spec 006).
+   */
   entrarComoAdmin: (alteracoes?: Partial<SessaoAtual>) => Promise<void>;
   /** Páginas (caminho) que pediram o script do Turnstile, já simulado (RNF03). */
   pedidosTurnstile: string[];
+  /** Páginas (caminho) que pediram o SDK do Facebook, já simulado (spec 006, RNF01). */
+  pedidosSdkFacebook: string[];
 }
 
 export function sessaoAdmin(alteracoes: Partial<SessaoAtual> = {}): SessaoAtual {
@@ -63,6 +73,7 @@ export const test = base.extend<{ api: ApiSimulada }>({
   api: async ({ context }, use) => {
     const naoTratadas: string[] = [];
     const pedidosTurnstile = await simularTurnstile(context);
+    const facebook = await simularSdkFacebook(context);
 
     // Rede de segurança (registrada primeiro, roda por último): chamada à API sem
     // simulação responde 501 e falha o teste no fim.
@@ -96,7 +107,13 @@ export const test = base.extend<{ api: ApiSimulada }>({
       );
 
     const entrarComoAdmin: ApiSimulada['entrarComoAdmin'] = async (alteracoes) => {
-      const saldo: SaldoCarteira = { saldoDisponivelCentavos: 15_000, saldoReservadoCentavos: 0 };
+      const carteira: CarteiraResumo = {
+        saldoDisponivelCentavos: 15_000,
+        saldoReservadoCentavos: 0,
+        termos: { versaoAtual: '2026-11', url: '/termos/carteira', aceitos: true },
+        recarga: { minimaCentavos: 2_000, maximaCentavos: 500_000 },
+      };
+      const pedidos: PaginaPedidos = { itens: [], total: 0, pagina: 1, tamanho: 5 };
       const notificacoes: PaginaNotificacoes = {
         itens: [],
         total: 0,
@@ -105,15 +122,30 @@ export const test = base.extend<{ api: ApiSimulada }>({
         totalNaoLidas: 0,
       };
       await responder('GET', '/v1/sessao', 200, sessaoAdmin(alteracoes));
-      await responder('GET', '/v1/carteira', 200, saldo);
+      await responder('GET', '/v1/carteira', 200, carteira);
       await responder('GET', '/v1/notificacoes', 200, notificacoes);
+      await responder('GET', '/v1/pedidos', 200, pedidos);
+      // A compra lê a configuração da Meta para decidir se mostra "Ativar numa WABA".
+      await responder('GET', '/v1/meta/configuracao', 200, {
+        habilitado: false,
+        appId: null,
+        configId: null,
+        graphVersao: null,
+        embeddedSignupVersao: null,
+      });
     };
 
     // Local e testes: sem Google (o botão não aparece). Um teste pode sobrescrever.
     await responder('GET', '/v1/autenticacao/opcoes', 200, { googleHabilitado: false });
 
-    await use({ responder, entrarComoAdmin, pedidosTurnstile });
+    await use({
+      responder,
+      entrarComoAdmin,
+      pedidosTurnstile,
+      pedidosSdkFacebook: facebook.pedidosSdk,
+    });
     expect(naoTratadas, 'chamadas à API sem simulação').toEqual([]);
+    expect(facebook.outrosPedidos, 'chamadas à Meta fora do SDK simulado').toEqual([]);
   },
 });
 

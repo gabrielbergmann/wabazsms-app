@@ -608,6 +608,12 @@ export function PaginaCatalogo() {
             <div className="flex flex-col gap-3">
               <CaixaCodigo codigo="482913" />
               <CaixaCodigo codigo={null} />
+              <CaixaCodigo
+                compacto
+                codigo="PIX-SIMULADO-0193a3f2-2222-7000-8000-000000000001"
+                rotulo="Pix Copia e Cola"
+                rotuloCopiar="Copiar"
+              />
             </div>
           </Cartao>
           <Cartao titulo="QrCode">

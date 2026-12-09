@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { simularTurnstile } from '../../apoio/turnstile';
-import { criarContaDeTeste } from '../apoio/conta';
+import { criarContaDeTeste, entrarPelaTela } from '../apoio/conta';
 
 test('login com voltar; senha errada mostra o erro e limpa a senha', async ({ page, context }) => {
   await simularTurnstile(context);
@@ -9,16 +9,15 @@ test('login com voltar; senha errada mostra o erro e limpa a senha', async ({ pa
 
   await page.goto('/conta');
   await expect(page).toHaveURL(/\/entrar\?voltar=%2Fconta$/);
-  await page.getByLabel('E-mail').fill(conta.email);
   const senha = page.getByLabel('Senha', { exact: false }).first();
-  await senha.fill(`${conta.senha}x`);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  const errada = await entrarPelaTela(page, conta.email, `${conta.senha}x`);
+  expect(errada.status()).toBe(401);
+  // Restringe ao conteúdo: a região de toasts de erro também tem `role="alert"`.
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   await expect(senha).toHaveValue('');
   await expect(senha).toBeFocused();
 
-  await senha.fill(conta.senha);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await entrarPelaTela(page, conta.email, conta.senha);
   await expect(page).toHaveURL(/\/conta$/);
   await expect(page.getByText(conta.email).first()).toBeVisible();
 });

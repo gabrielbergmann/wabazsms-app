@@ -11,9 +11,9 @@
 |-------|-------|
 | ID | 003 |
 | Slug | `numeros-pedidos` |
-| Status | Rascunho |
+| Status | Concluída |
 | Criada em | 2026-12-03 |
-| Atualizada em | 2026-12-03 |
+| Atualizada em | 2026-12-08 |
 | Responsável | Gabriel (decisões provisórias do agente) |
 
 ## Objetivo
@@ -538,6 +538,50 @@ com a versão de `GET /v1/carteira`), cria a recarga (`POST /v1/recargas` com
 - **Motivo:** confirmação extra só atrapalha numa ação sem custo. Descartado: confirmação
   "por garantia".
 - **Consequências:** se o DP-03 mudar para cobrado, esta tela passa a exigir confirmação.
+
+### ADR-009 — Saldo pelo hook gerado; contrato provisório apagado (atende: RF01, RF06)
+- **Decisão:** o saldo do cabeçalho, da visão geral e da compra vem de `useObterCarteira` (cliente Orval). `contrato-provisorio.ts` e o teste dele foram apagados, o que encerra a ADR-041 do PRD.
+- **Motivo:** a API publicou `GET /v1/carteira` (spec 004 da API), e o projeto só usa o cliente gerado.
+
+### ADR-010 — `ErroApi.faltaCentavos` (atende: RF10)
+- **Decisão:** `ErroApi` lê a extensão `faltaCentavos` do Problem Details de `CARTEIRA_SALDO_INSUFICIENTE` para mostrar "Faltam R$ X".
+- **Motivo:** é o único lugar onde o valor que falta chega ao app.
+
+### ADR-011 — Componentes do catálogo estendidos, não recriados (atende: RF12, RF28, RNF02)
+- **Decisão:** `CaixaCodigo` ganhou `rotuloCopiar` e `textoCopiar` (mostra o número formatado e copia o E.164), e a região viva fica sempre no DOM para anunciar número e código. `PainelFlutuante` ganhou `rodape` ("Ver todas" no sino).
+- **Motivo:** a regra é não recriar padrão que existe em `src/compartilhado/ui`.
+
+### ADR-012 — Links de notificação só internos (atende: RF30)
+- **Decisão:** `caminhoInterno()` decide a navegação no sino e na página de notificações; link que não é interno (por exemplo `//site.com`) só marca a notificação como lida.
+- **Motivo:** evita redirecionamento aberto a partir de dado vindo da API.
+
+### ADR-013 — Erros da compra e do cancelamento dentro da confirmação (atende: RF08, RF19, RF20)
+- **Decisão:** o erro aparece no próprio `ConfirmacaoAcao`, com "Tentar de novo" usando a mesma `Idempotency-Key`; fechar descarta a chave. Nas recusas de estado (RF20) a confirmação fecha, mostra o `detail` e recarrega o pedido.
+- **Motivo:** repetir com a mesma chave não cobra duas vezes; recusa de estado pede a tela atualizada.
+
+### ADR-014 — Ativação na WABA como seção injetada na compra (atende: RF11)
+- **Decisão:** a página de compra recebe a prop `SecaoAtivacaoWaba`; sem ela, o campo `ativacaoWaba` não vai no corpo. Detalha a ADR-004.
+- **Motivo:** a spec 006 do app encaixa a seção sem mexer no envio, e o RF11 fica testável agora.
+
+### ADR-015 — Filtros na URL no formato da API (atende: RF25 a RF27)
+- **Decisão:** `status=A,B` na URL igual ao parâmetro da API; sem ordenação na URL (a API não tem esse parâmetro e ordena do mais novo para o mais antigo). Período inválido mostra erro no campo "Até" e o estado vazio "Período inválido", sem chamar a API.
+- **Motivo:** a URL e a chamada usam o mesmo texto; nada de consulta com período que a API recusaria.
+
+### ADR-016 — Saldo insuficiente avisa sem travar a compra (atende: RF06, RF10)
+- **Decisão:** a tela mostra "Faltam R$ X", mas o botão "Comprar número" continua habilitado; quem decide é a API.
+- **Motivo:** o saldo na tela pode estar desatualizado (recarga confirmada em outra aba).
+
+### ADR-017 — Ajustes ao contrato real da API (atende: RF02, RF19, RF23, RF26)
+- **Decisão:** `PedidoResumo` não tem `janelaExpiraEm`, então a tabela "Em andamento" mostra "Criado em". O cancelamento envia `Idempotency-Key` pela opção `request` do hook (a API exige, o OpenAPI não declara). 400 e 404 no detalhe viram "Pedido não encontrado". O filtro "Criado por" lista até 100 membros (`tamanho` máximo da API). Preço nulo é nível indisponível. Valor negativo usa o hífen do `formatarDinheiro`.
+- **Motivo:** o contrato publicado vale sobre o texto da spec.
+
+### ADR-018 — Título da trilha definido pela página (atende: RNF04)
+- **Decisão:** `useDefinirTituloRota(titulo)` deixa a página informar o título da trilha enquanto está montada, com prioridade sobre `handle.titulo`. O detalhe usa "Pedido {Nível}", sem o número.
+- **Motivo:** o título depende do pedido carregado, e o `handle` da rota é fixo.
+
+### ADR-019 — Detalhes da execução (atende: RF16, RF21, RF24)
+- **Decisão:** ações do pedido num hook só (`use-acoes-pedido`), sem `use-cancelar-pedido` nem `use-filtros-pedidos` (a página usa `useFiltrosUrl` direto). `CANCELADO` com motivo `CLIENTE` mostra "Pedido cancelado. O valor voltou para o seu saldo.". A célula do `MenuAcoes` na lista para a propagação de clique e teclado, para não abrir o detalhe.
+- **Motivo:** menos arquivos para a mesma regra; o texto cobre um caso que a spec não definiu.
 
 ## Riscos e trade-offs
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   centavosParaTexto,
   formatarDinheiro,
+  formatarDinheiroComSinal,
   mascararDinheiro,
   reaisParaCentavos,
 } from './dinheiro';
@@ -15,6 +16,14 @@ describe('formatarDinheiro', () => {
 
   it('formata valores negativos', () => {
     expect(formatarDinheiro(-1500)).toBe('-R$ 15,00');
+  });
+});
+
+describe('formatarDinheiroComSinal', () => {
+  it('escreve o sinal de entrada e de saída; zero fica sem sinal', () => {
+    expect(formatarDinheiroComSinal(5000)).toBe('+ R$ 50,00');
+    expect(formatarDinheiroComSinal(-1300)).toBe('\u2212 R$ 13,00');
+    expect(formatarDinheiroComSinal(0)).toBe('R$ 0,00');
   });
 });
 

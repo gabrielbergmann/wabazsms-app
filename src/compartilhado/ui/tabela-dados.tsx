@@ -38,6 +38,8 @@ export interface PropsTabelaDados<Linha> {
   paginacao?: Omit<PropsPaginacao, 'className'>;
   /** Linhas mais baixas (densidade compacta do protótipo). */
   compacta?: boolean;
+  /** Realça a linha (ex.: item vindo de uma notificação) e a marca com `aria-current`. */
+  linhaDestacada?: (linha: Linha) => boolean;
 }
 
 function valorAriaSort(
@@ -64,6 +66,7 @@ export function TabelaDados<Linha>({
   ordenacao,
   paginacao,
   compacta = false,
+  linhaDestacada,
 }: PropsTabelaDados<Linha>) {
   const semDados = linhas === undefined || linhas.length === 0;
   if (carregando && linhas === undefined) {
@@ -128,37 +131,42 @@ export function TabelaDados<Linha>({
             </tr>
           </thead>
           <tbody>
-            {(linhas ?? []).map((linha) => (
-              <tr
-                key={chaveLinha(linha)}
-                {...(aoClicarLinha !== undefined && {
-                  tabIndex: 0,
-                  onClick: () => {
-                    aoClicarLinha(linha);
-                  },
-                  onKeyDown: (evento) => {
-                    if (evento.key === 'Enter') aoClicarLinha(linha);
-                  },
-                })}
-                className={cn(
-                  'transition-colors duration-100 hover:bg-linha-hover [&:last-child>td]:border-b-0',
-                  aoClicarLinha !== undefined && 'cursor-pointer',
-                )}
-              >
-                {colunas.map((coluna) => (
-                  <td
-                    key={coluna.id}
-                    className={cn(
-                      'border-b border-borda px-[18px] py-(--espaco-linha) align-middle whitespace-nowrap',
-                      coluna.alinhamento === 'direita' && 'num text-right',
-                      coluna.ocultarNoCelular === true && 'max-[900px]:hidden',
-                    )}
-                  >
-                    {coluna.celula(linha)}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {(linhas ?? []).map((linha) => {
+              const destacada = linhaDestacada?.(linha) === true;
+              return (
+                <tr
+                  key={chaveLinha(linha)}
+                  aria-current={destacada ? 'true' : undefined}
+                  {...(aoClicarLinha !== undefined && {
+                    tabIndex: 0,
+                    onClick: () => {
+                      aoClicarLinha(linha);
+                    },
+                    onKeyDown: (evento) => {
+                      if (evento.key === 'Enter') aoClicarLinha(linha);
+                    },
+                  })}
+                  className={cn(
+                    'transition-colors duration-100 hover:bg-linha-hover [&:last-child>td]:border-b-0',
+                    aoClicarLinha !== undefined && 'cursor-pointer',
+                    destacada && 'bg-info-suave hover:bg-info-suave',
+                  )}
+                >
+                  {colunas.map((coluna) => (
+                    <td
+                      key={coluna.id}
+                      className={cn(
+                        'border-b border-borda px-[18px] py-(--espaco-linha) align-middle whitespace-nowrap',
+                        coluna.alinhamento === 'direita' && 'num text-right',
+                        coluna.ocultarNoCelular === true && 'max-[900px]:hidden',
+                      )}
+                    >
+                      {coluna.celula(linha)}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

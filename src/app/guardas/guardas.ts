@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createContext, redirect, type MiddlewareFunction, type RouteObject } from 'react-router';
+import { caminhoSegundoFatorObrigatorio } from '@/compartilhado/dominio/dois-fatores';
 import { organizacaoExigeSegundoFator } from '@/compartilhado/dominio/organizacao';
 import { ErroApi } from '@/compartilhado/api/erro-api';
 import type { SessaoAtual } from '@/compartilhado/api/gerado/modelos';
@@ -93,10 +94,8 @@ export function exigirPermissao(permissao: Permissao): MiddlewareFunction {
   };
 }
 
-/** Destino da orientação de 2FA obrigatória (RF41, RF44), voltando depois a `caminho`. */
-export function caminhoSegundoFatorObrigatorio(caminho: string): string {
-  return `/conta/seguranca?obrigatoria=1&voltar=${encodeURIComponent(caminho)}`;
-}
+/** Mora em `compartilhado/dominio/dois-fatores.ts` (as telas da plataforma também usam). */
+export { caminhoSegundoFatorObrigatorio };
 
 /** A área pede 2FA e a sessão ainda não tem (ADR-007 da spec 002). */
 export function faltaSegundoFator(

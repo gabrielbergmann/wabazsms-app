@@ -9,6 +9,8 @@ export interface PropsPainelFlutuante {
   /** Ações no cabeçalho do painel (por exemplo "Marcar como lidas"). */
   acoes?: ReactNode;
   children: ReactNode;
+  /** Rodapé fixo abaixo da lista (por exemplo "Ver todas"). */
+  rodape?: ReactNode;
   aberto?: boolean;
   aoMudarAberto?: (aberto: boolean) => void;
   alinhamento?: 'start' | 'center' | 'end';
@@ -21,6 +23,7 @@ export function PainelFlutuante({
   titulo,
   acoes,
   children,
+  rodape,
   aberto,
   aoMudarAberto,
   alinhamento = 'end',
@@ -49,6 +52,9 @@ export function PainelFlutuante({
           {acoes}
         </div>
         <div className="max-h-[420px] overflow-y-auto">{children}</div>
+        {rodape !== undefined && (
+          <div className="border-t border-borda px-4 py-2.5 text-[13px]">{rodape}</div>
+        )}
       </PopoverContent>
     </Popover>
   );

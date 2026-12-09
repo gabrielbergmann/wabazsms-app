@@ -65,6 +65,47 @@ describe('clienteHttp', () => {
     await expect(clienteHttp('/v1/vazio')).resolves.toBeUndefined();
   });
 
+  it('devolve Blob quando a resposta não é JSON e respeita o Accept pedido (ADR-005)', async () => {
+    let aceito: string | null = null;
+    servidor.use(
+      http.get(`${URL_API}/v1/carteira/lancamentos.csv`, ({ request }) => {
+        aceito = request.headers.get('Accept');
+        return new HttpResponse('\uFEFFdata;tipo\n', {
+          headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+        });
+      }),
+      http.get(`${URL_API}/v1/json-charset`, () =>
+        HttpResponse.text('{"ok":true}', {
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        }),
+      ),
+    );
+    const arquivo = await clienteHttp<Blob>('/v1/carteira/lancamentos.csv', {
+      headers: { Accept: 'text/csv' },
+    });
+    expect(arquivo).toBeInstanceOf(Blob);
+    expect(arquivo.type).toContain('text/csv');
+    // Os bytes chegam intactos, com o BOM do UTF-8 (o `text()` o descarta ao decodificar).
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(await arquivo.text()).toBe('data;tipo\n');
+    expect(aceito).toBe('text/csv');
+    await expect(clienteHttp('/v1/json-charset')).resolves.toEqual({ ok: true });
+  });
+
+  it('erro de rota de arquivo continua virando ErroApi', async () => {
+    servidor.use(
+      http.get(`${URL_API}/v1/carteira/lancamentos.csv`, () =>
+        problema(422, { codigo: 'CARTEIRA_EXPORTACAO_GRANDE_DEMAIS' }),
+      ),
+    );
+    const erro = await capturarErro(
+      clienteHttp('/v1/carteira/lancamentos.csv', { headers: { Accept: 'text/csv' } }),
+    );
+    expect(erro.codigo).toBe('CARTEIRA_EXPORTACAO_GRANDE_DEMAIS');
+    expect(erro.detail).toBe('Mensagem amigável.');
+  });
+
   it('converte Problem Details 400 em ErroApi com erros por campo', async () => {
     servidor.use(
       http.post(`${URL_API}/v1/x`, () =>
@@ -83,6 +124,18 @@ describe('clienteHttp', () => {
     expect(erro.rastreio).toBe('abc123');
     expect(erro.errosPorCampo).toEqual({ email: 'Informe um e-mail válido.' });
     expect(erro.semConexao).toBe(false);
+    expect(erro.faltaCentavos).toBeUndefined();
+  });
+
+  it('lê o faltaCentavos do saldo insuficiente (spec 003 do app, RF10)', async () => {
+    servidor.use(
+      http.post(`${URL_API}/v1/pedidos`, () =>
+        problema(422, { codigo: 'CARTEIRA_SALDO_INSUFICIENTE', faltaCentavos: 350 }),
+      ),
+    );
+    const erro = await capturarErro(clienteHttp('/v1/pedidos', { method: 'POST', body: '{}' }));
+    expect(erro.codigo).toBe('CARTEIRA_SALDO_INSUFICIENTE');
+    expect(erro.faltaCentavos).toBe(350);
   });
 
   it('usa a mensagem padrão quando a resposta não é Problem Details', async () => {

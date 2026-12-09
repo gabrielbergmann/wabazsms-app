@@ -11,9 +11,9 @@
 |-------|-------|
 | ID | 004 |
 | Slug | `carteira-recargas` |
-| Status | Rascunho |
+| Status | Concluída |
 | Criada em | 2026-12-03 |
-| Atualizada em | 2026-12-03 |
+| Atualizada em | 2026-12-08 |
 | Responsável | Gabriel (decisões provisórias do agente) |
 
 ## Objetivo
@@ -482,6 +482,29 @@ Usam a infraestrutura da 002 (`criarContaDeTeste()`, stub do Turnstile, Mailpit)
 - **Consequências:** uma releitura extra de recargas a cada movimento da carteira (inclusive
   reservas de pedidos); lacuna registrada.
 
+### ADR-008 — Regras e componentes compartilhados extraídos na execução (atende: RF12, RF23, RF25)
+- **Decisão:** `erroDoPeriodo` (limite de 366 dias) passa de pedidos para `compartilhado/utilitarios/datas.ts` e vale para pedidos e extrato. `CaixaCodigo` ganha a opção `compacto` para o Pix Copia e Cola. `SeloStatusRecarga` fica em `compartilhado/ui`, como o `SeloStatusPedido`. `baixarArquivo` e `urlExternaSegura` viram utilitários compartilhados.
+- **Motivo:** a API aplica o mesmo limite de período nas duas listas, e uma regra só evita cópias que divergem. O painel da Cronn (spec 008) também mostra recargas, e outras telas vão baixar arquivos e abrir links externos.
+
+### ADR-009 — CSV pela função gerada dentro de uma mutação (atende: RF25, RNF03)
+- **Decisão:** a exportação usa `useMutation` com a função gerada `exportarExtratoCsv` e `Accept: text/csv`. O `cliente-http.ts` devolve `Blob` quando o `Content-Type` não é JSON, e o hook confere em tempo de execução que recebeu um `Blob`. O resultado não fica no cache (`gcTime: 0`).
+- **Motivo:** exportar é uma ação do usuário, não uma leitura, e o OpenAPI ainda tipa a resposta como `void` (lacuna 3). Esta ADR detalha a ADR-005.
+
+### ADR-010 — Ajustes ao contrato real da API (atende: RF01, RF09, RF14, RF20)
+- **Decisão:** os nomes seguem o OpenAPI: `CarteiraResumo`, `RecargaStatus` e `LancamentoTipo`. `Recarga.pix` e `Recarga.expiraEm` são tratados como anuláveis, e uma recarga pendente sem Pix mostra um aviso informativo. `simular-pagamento` envia `{}`, porque a API exige corpo JSON. `Idempotency-Key` vai pelas opções da requisição, porque o OpenAPI não declara o cabeçalho. O filtro de status das recargas é de escolha única, porque a API filtra um status por vez. O link dos Termos aceita `http` e `https` (no ambiente local é `http`); o `linkPagamento` exige `https`.
+- **Motivo:** o contrato publicado vale sobre o texto da spec.
+
+### ADR-011 — Detalhes de tela definidos na execução (atende: RF05 a RF08, RF12, RF16, RF17)
+- **Decisão:**
+  - os valores sugeridos aparecem só se couberem nos limites da API;
+  - a caixa dos Termos fica presa à versão marcada, então uma versão nova chega desmarcada;
+  - o indicador de passos aparece enquanto os Termos estão pendentes ou logo depois do aceite;
+  - o valor é validado ao sair do campo e ao clicar em "Gerar Pix";
+  - o selo do Pix vencido pelo relógio já mostra "Expirada";
+  - "Nova recarga" aparece só com `carteira:recarregar`;
+  - não há `use-filtros-extrato` nem `use-filtros-recargas`: as páginas usam `useFiltrosUrl` com esquemas Zod, como pedidos.
+- **Motivo:** casos que a spec não definiu. Os textos e as regras seguem a API e o protótipo.
+
 ## Riscos e trade-offs
 
 - Pagamento confirmado sem SSE (conexão caída) → a 001 reconecta e invalida tudo; a tela
@@ -505,72 +528,72 @@ Usam a infraestrutura da 002 (`criarContaDeTeste()`, stub do Turnstile, Mailpit)
 
 ## Critérios de aceitação
 
-- [ ] (RF01) Vitest: com `saldoDisponivelCentavos: 18450` e `saldoReservadoCentavos: 1300`, a
+- [x] (RF01) Vitest: com `saldoDisponivelCentavos: 18450` e `saldoReservadoCentavos: 1300`, a
   carteira DEVE mostrar "R$ 184,50", "R$ 13,00" e "O saldo não expira e não é devolvido em
   dinheiro."
-- [ ] (RF02) Vitest: DEVE listar 5 lançamentos e 5 recargas; uma `PENDENTE` com `expiraEm`
+- [x] (RF02) Vitest: DEVE listar 5 lançamentos e 5 recargas; uma `PENDENTE` com `expiraEm`
   futuro DEVE ter "Continuar pagamento" levando a `/carteira/recargas/{id}`.
-- [ ] (RF03) Vitest: com `termos.aceitos: false`, Admin vê o aviso dos Termos e "Adicionar
+- [x] (RF03) Vitest: com `termos.aceitos: false`, Admin vê o aviso dos Termos e "Adicionar
   saldo"; com sessão sem `carteira:recarregar`, nenhum dos dois aparece.
-- [ ] (RF04) Vitest: um `carteira.atualizada` na fonte de eventos falsa DEVE invalidar
+- [x] (RF04) Vitest: um `carteira.atualizada` na fonte de eventos falsa DEVE invalidar
   `/v1/carteira`, `/v1/carteira/lancamentos` e `/v1/recargas/{id}`.
-- [ ] (RF05) Vitest: com `aceitos: false`, a recarga DEVE mostrar o passo dos Termos com o
+- [x] (RF05) Vitest: com `aceitos: false`, a recarga DEVE mostrar o passo dos Termos com o
   link da `url` em nova aba (`rel="noopener noreferrer"`) e "Aceitar e continuar" desabilitado
   até marcar a caixa.
-- [ ] (RF06) Vitest: aceitar DEVE enviar `{ versao: "2026-11" }` (a `versaoAtual` do MSW) e
+- [x] (RF06) Vitest: aceitar DEVE enviar `{ versao: "2026-11" }` (a `versaoAtual` do MSW) e
   mostrar o formulário de valor.
-- [ ] (RF07) Vitest: `CARTEIRA_TERMOS_VERSAO_DESATUALIZADA` DEVE mostrar o `detail` e voltar ao
+- [x] (RF07) Vitest: `CARTEIRA_TERMOS_VERSAO_DESATUALIZADA` DEVE mostrar o `detail` e voltar ao
   passo dos Termos com a versão nova.
-- [ ] (RF08) Vitest: escolher "R$ 100" DEVE preencher 10000 centavos; digitar R$ 5,00 DEVE
+- [x] (RF08) Vitest: escolher "R$ 100" DEVE preencher 10000 centavos; digitar R$ 5,00 DEVE
   mostrar "Informe um valor entre R$ 10,00 e R$ 2.000,00" e não chamar a API.
-- [ ] (RF09) Vitest: confirmar DEVE enviar `POST /v1/recargas { valorCentavos: 5000 }` com
+- [x] (RF09) Vitest: confirmar DEVE enviar `POST /v1/recargas { valorCentavos: 5000 }` com
   `Idempotency-Key`; após 502, "Tentar de novo" DEVE reutilizar a chave.
-- [ ] (RF10) Vitest: `201` DEVE navegar para `/carteira/recargas/{id}`.
-- [ ] (RF11) Vitest: `PAGAMENTO_COBRANCA_INDISPONIVEL` DEVE mostrar o `detail` e o `rastreio`;
+- [x] (RF10) Vitest: `201` DEVE navegar para `/carteira/recargas/{id}`.
+- [x] (RF11) Vitest: `PAGAMENTO_COBRANCA_INDISPONIVEL` DEVE mostrar o `detail` e o `rastreio`;
   `IDENTIDADE_EMAIL_NAO_CONFIRMADO` DEVE mostrar o atalho para `/confirmar-email`.
-- [ ] (RF12) Vitest (relógio falso): recarga `PENDENTE` com `expiraEm` a 600 s DEVE mostrar o
+- [x] (RF12) Vitest (relógio falso): recarga `PENDENTE` com `expiraEm` a 600 s DEVE mostrar o
   Copia e Cola com "Copiar", o QR Code com `alt` e "Expira em 10:00".
-- [ ] (RF13) Vitest: `qrCodeBase64: null` DEVE mostrar "QR Code indisponível. Use o Pix Copia e
+- [x] (RF13) Vitest: `qrCodeBase64: null` DEVE mostrar "QR Code indisponível. Use o Pix Copia e
   Cola."; `simulavel: true` DEVE mostrar o selo "Pix simulado (ambiente de teste)".
-- [ ] (RF14) Vitest: com `simulavel: false` o botão "Simular pagamento recebido" NÃO DEVE estar
+- [x] (RF14) Vitest: com `simulavel: false` o botão "Simular pagamento recebido" NÃO DEVE estar
   no DOM; com `true`, clicar DEVE chamar `POST /v1/recargas/{id}/simular-pagamento` e mostrar
   "Pagamento simulado. Aguardando a confirmação…".
-- [ ] (RF15) Vitest: após o SSE, o MSW devolvendo `CONFIRMADA` DEVE fazer a tela mostrar
+- [x] (RF15) Vitest: após o SSE, o MSW devolvendo `CONFIRMADA` DEVE fazer a tela mostrar
   "Recarga confirmada. R$ 50,00 entrou no seu saldo." e "Ver extrato".
-- [ ] (RF15, RNF01) Playwright integrado (`recarga.spec.ts`): "Recarga confirmada" DEVE aparecer
+- [x] (RF15, RNF01) Playwright integrado (`recarga.spec.ts`): "Recarga confirmada" DEVE aparecer
   sem recarregar e `instante de exibição − confirmadaEm` DEVE ser ≤ 2 000 ms; o saldo do
   cabeçalho DEVE mostrar R$ 50,00.
-- [ ] (RF16) Vitest (relógio falso): ao chegar a zero, DEVE haver uma única nova chamada a
+- [x] (RF16) Vitest (relógio falso): ao chegar a zero, DEVE haver uma única nova chamada a
   `GET /v1/recargas/{id}` e o texto "Este Pix expirou. Gere uma nova recarga." sem o Copia e
   Cola.
-- [ ] (RF17) Vitest: `FALHOU` e `EM_ANALISE` DEVEM mostrar seus textos.
-- [ ] (RF18) Vitest: `PAGAMENTO_RECARGA_NAO_PENDENTE` DEVE mostrar o `detail` e reler a recarga.
-- [ ] (RF19) Vitest: 404 DEVE mostrar "Recarga não encontrada" e "Voltar para a carteira".
-- [ ] (RF20) Vitest: filtro "Aguardando pagamento" DEVE pôr `status=PENDENTE` na URL e na chamada.
-- [ ] (RF21) Vitest: lista vazia sem filtro DEVE mostrar "Nenhuma recarga ainda" e "Adicionar
+- [x] (RF17) Vitest: `FALHOU` e `EM_ANALISE` DEVEM mostrar seus textos.
+- [x] (RF18) Vitest: `PAGAMENTO_RECARGA_NAO_PENDENTE` DEVE mostrar o `detail` e reler a recarga.
+- [x] (RF19) Vitest: 404 DEVE mostrar "Recarga não encontrada" e "Voltar para a carteira".
+- [x] (RF20) Vitest: filtro "Aguardando pagamento" DEVE pôr `status=PENDENTE` na URL e na chamada.
+- [x] (RF21) Vitest: lista vazia sem filtro DEVE mostrar "Nenhuma recarga ainda" e "Adicionar
   saldo".
-- [ ] (RF22) Vitest: lançamento `CAPTURA` com `efeitoDisponivelCentavos: 0` e
+- [x] (RF22) Vitest: lançamento `CAPTURA` com `efeitoDisponivelCentavos: 0` e
   `efeitoReservadoCentavos: -1300` DEVE mostrar Valor "R$ 0,00" e Reservado "− R$ 13,00";
   `CREDITO` de 5000 DEVE mostrar "+ R$ 50,00".
-- [ ] (RF23) Vitest: escolher "Recarga" e "Ajuste" DEVE pôr `tipo=CREDITO,AJUSTE` na URL e na
+- [x] (RF23) Vitest: escolher "Recarga" e "Ajuste" DEVE pôr `tipo=CREDITO,AJUSTE` na URL e na
   chamada; `de` depois de `ate` DEVE mostrar erro e não chamar a API.
-- [ ] (RF24) Vitest: referência `PEDIDO` DEVE ligar a `/pedidos/{id}`; `RECARGA` a
+- [x] (RF24) Vitest: referência `PEDIDO` DEVE ligar a `/pedidos/{id}`; `RECARGA` a
   `/carteira/recargas/{id}`; outro tipo DEVE ser texto simples.
-- [ ] (RF25) Vitest: "Exportar CSV" DEVE chamar a rota do CSV com os filtros atuais, criar um
+- [x] (RF25) Vitest: "Exportar CSV" DEVE chamar a rota do CSV com os filtros atuais, criar um
   link de download `extrato-2026-12-03.csv` (data falsa) e mostrar "Exportação gerada".
   Playwright integrado (`extrato.spec.ts`): o download DEVE ter esse nome e o cabeçalho da API.
-- [ ] (RF25) Vitest do `cliente-http`: resposta `text/csv` DEVE virar `Blob`; JSON e `204`
+- [x] (RF25) Vitest do `cliente-http`: resposta `text/csv` DEVE virar `Blob`; JSON e `204`
   DEVEM continuar como antes; Problem Details DEVE virar `ErroApi`.
-- [ ] (RF26) Vitest: `CARTEIRA_EXPORTACAO_GRANDE_DEMAIS` DEVE mostrar o `detail` e "Diminua o
+- [x] (RF26) Vitest: `CARTEIRA_EXPORTACAO_GRANDE_DEMAIS` DEVE mostrar o `detail` e "Diminua o
   período e tente de novo."
-- [ ] (RF27) Playwright integrado (`extrato.spec.ts`): filtro `AJUSTE` numa conta só com recarga
+- [x] (RF27) Playwright integrado (`extrato.spec.ts`): filtro `AJUSTE` numa conta só com recarga
   DEVE mostrar "Nenhuma movimentação encontrada".
-- [ ] (RNF02) Playwright integrado: axe sem violações `wcag2a/2aa/21aa/22aa` em
+- [x] (RNF02) Playwright integrado: axe sem violações `wcag2a/2aa/21aa/22aa` em
   `/carteira/recarga` e `/carteira/recargas/:idRecarga`.
-- [ ] (RNF03) `pnpm build` DEVE gerar um pedaço separado para cada página desta spec.
-- [ ] (RNF04) Vitest: `linkPagamento` que não começa com `https://` NÃO DEVE virar link; nenhum
+- [x] (RNF03) `pnpm build` DEVE gerar um pedaço separado para cada página desta spec.
+- [x] (RNF04) Vitest: `linkPagamento` que não começa com `https://` NÃO DEVE virar link; nenhum
   `console` recebe o Copia e Cola.
-- [ ] (RNF05) `pnpm check` verde com cobertura ≥ 80%; `pnpm test:e2e` e `pnpm test:e2e:integrado`
+- [x] (RNF05) `pnpm check` verde com cobertura ≥ 80%; `pnpm test:e2e` e `pnpm test:e2e:integrado`
   verdes.
 
 ## Plano de implementação

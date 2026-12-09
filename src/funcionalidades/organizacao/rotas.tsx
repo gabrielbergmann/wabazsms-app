@@ -12,6 +12,11 @@ export const rotasOrganizacao: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./paginas/pagina-api')).PaginaApi }),
   },
   {
+    path: 'organizacao/api/webhooks/:idWebhook',
+    handle: { titulo: 'Webhook', permissao: 'organizacao', segundoFator: 'organizacao' },
+    lazy: async () => ({ Component: (await import('./paginas/pagina-webhook')).PaginaWebhook }),
+  },
+  {
     path: 'organizacao/configuracoes',
     handle: { titulo: 'Configurações', permissao: 'organizacao', segundoFator: 'organizacao' },
     lazy: async () => ({

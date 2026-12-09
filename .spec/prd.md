@@ -252,6 +252,281 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Justificativa:** ativar a 2FA cria uma sessão nova e encerra as outras (spec 002 da API); o fluxo antigo da própria aba recebe `sessao.encerrada` e, sem a conferência, deslogaria quem acabou de ativar.
 - **Origem:** spec `005-organizacao-integracoes` (RF05) e risco da spec 002; complementa a ADR-026.
 
+### ADR-043 — Taxa de sucesso por duas contagens da lista de pedidos
+- **Decisão:** duas chamadas com `tamanho=1` (com código ÷ finalizados, 30 dias) e divisão só para exibição; "finalizado" = `CODIGO_RECEBIDO`, `CONCLUIDO`, `EXPIRADO`, `CANCELADO`.
+- **Justificativa:** usa só o contrato existente, sem regra de negócio relevante na tela (é uma razão de contagens). Descartado: baixar todos os pedidos e contar no app (caro e limitado a 100 por página) e inventar uma rota de resumo.
+- **Origem:** spec `003-numeros-pedidos` (ADR-001).
+
+### ADR-044 — Sem cartão de "Gastos" nesta versão
+- **Decisão:** não exibir o cartão; registrar a lacuna para a API oferecer um resumo da organização por período (gasto em pedidos e landings).
+- **Justificativa:** nenhum dado falso nem cálculo caro no navegador; não inventar rota. Descartado: somar a página atual (valor errado) e mostrar o cartão só para Admin e Financeiro somando o extrato inteiro (até 50 000 lançamentos).
+- **Origem:** spec `003-numeros-pedidos` (ADR-002).
+
+### ADR-045 — Filtro "Criado por" depende do perfil
+- **Decisão:** Admin escolhe o membro na lista de membros; Operador e Financeiro têm "Todos" e "Criados por mim" (o próprio `usuario.id` da sessão). Se `GET /v1/membros` responder 403 (Admin sem 2FA), o filtro cai para o modo "Todos"/"Criados por mim".
+- **Justificativa:** atende o RF-PED-12 com o contrato atual. Descartado: montar a lista a partir dos `criadoPor` da página carregada (incompleta) e pedir rota nova sem necessidade imediata.
+- **Origem:** spec `003-numeros-pedidos` (ADR-003).
+
+### ADR-046 — Ponto de extensão da ativação na WABA no próprio formulário
+- **Decisão:** o esquema da compra já tem `ativacaoWaba` opcional e nulo, o resumo e a confirmação mostram a linha "Ativar na WABA" quando preenchido, e a página reserva o espaço onde a 006 coloca `funcionalidades/pedidos/componentes/ativacao-waba/`.
+- **Justificativa:** a 006 só acrescenta componentes na mesma funcionalidade, sem mexer no envio nem quebrar a fronteira. Descartado: componente em `compartilhado` com regra de Meta (mistura domínio) e deixar a 006 reescrever o formulário.
+- **Origem:** spec `003-numeros-pedidos` (ADR-004).
+
+### ADR-047 — Contagem regressiva por hook único com relógio local
+- **Decisão:** `useContagemRegressiva` em `compartilhado/hooks`, um `setInterval` de 1 s por uso, devolvendo segundos, texto e `terminou`; `podeCancelar` na tela = `status === AGUARDANDO_CODIGO && terminou(cancelavelApos)`.
+- **Justificativa:** um só lugar para a lógica de tempo, testável com relógio falso do Vitest. Descartado: `refetchInterval` para saber quando habilita (consulta periódica proibida pela skill `consumo-api`) e biblioteca de datas (dependência sem necessidade).
+- **Origem:** spec `003-numeros-pedidos` (ADR-005).
+
+### ADR-048 — Cancelamento no e2e integrado só com o Simulado sem código
+- **Decisão:** o teste integrado de cancelamento roda quando `E2E_SIMULADO_SEM_CODIGO=1` (a API local foi iniciada com `SEM_CODIGO`) e é pulado com motivo explícito nos demais casos; o cancelamento é coberto sempre pelo Vitest e por um teste do modo simulado da 001 (`pnpm test:e2e`, `context.route`).
+- **Justificativa:** não alterar a configuração da API a partir do teste nem esperar 20 min de janela. Descartado: rota de teste na API para mudar o comportamento (não existe; não inventar).
+- **Origem:** spec `003-numeros-pedidos` (ADR-006).
+
+### ADR-049 — Página de notificações numa funcionalidade própria
+- **Decisão:** pasta `src/funcionalidades/notificacoes/` com `paginas/pagina-notificacoes.tsx` e `rotas.tsx`; o mapa de rótulos por `tipo` não é necessário (a API manda título e mensagem prontos).
+- **Justificativa:** segue a arquitetura (uma pasta por área, rota `lazy`). Descartado: colocar a página em `app/layout` (layout não deve ter página) ou dentro de `pedidos` (notificações também são de carteira, Meta e landings).
+- **Origem:** spec `003-numeros-pedidos` (ADR-007).
+
+### ADR-050 — Novo SMS sem confirmação de dinheiro
+- **Decisão:** botão simples com estado de carregamento e toast, sem `ConfirmacaoAcao` nem `Idempotency-Key` (a rota não declara o cabeçalho).
+- **Justificativa:** confirmação extra só atrapalha numa ação sem custo. Descartado: confirmação "por garantia".
+- **Origem:** spec `003-numeros-pedidos` (ADR-008).
+
+### ADR-051 — Saldo pelo hook gerado; contrato provisório apagado
+- **Decisão:** o saldo do cabeçalho, da visão geral e da compra vem de `useObterCarteira` (cliente Orval). `contrato-provisorio.ts` e o teste dele foram apagados, o que encerra a ADR-041 do PRD.
+- **Justificativa:** a API publicou `GET /v1/carteira` (spec 004 da API), e o projeto só usa o cliente gerado.
+- **Origem:** spec `003-numeros-pedidos` (ADR-009).
+
+### ADR-052 — `ErroApi.faltaCentavos`
+- **Decisão:** `ErroApi` lê a extensão `faltaCentavos` do Problem Details de `CARTEIRA_SALDO_INSUFICIENTE` para mostrar "Faltam R$ X".
+- **Justificativa:** é o único lugar onde o valor que falta chega ao app.
+- **Origem:** spec `003-numeros-pedidos` (ADR-010).
+
+### ADR-053 — Componentes do catálogo estendidos, não recriados
+- **Decisão:** `CaixaCodigo` ganhou `rotuloCopiar` e `textoCopiar` (mostra o número formatado e copia o E.164), e a região viva fica sempre no DOM para anunciar número e código. `PainelFlutuante` ganhou `rodape` ("Ver todas" no sino).
+- **Justificativa:** a regra é não recriar padrão que existe em `src/compartilhado/ui`.
+- **Origem:** spec `003-numeros-pedidos` (ADR-011).
+
+### ADR-054 — Links de notificação só internos
+- **Decisão:** `caminhoInterno()` decide a navegação no sino e na página de notificações; link que não é interno (por exemplo `//site.com`) só marca a notificação como lida.
+- **Justificativa:** evita redirecionamento aberto a partir de dado vindo da API.
+- **Origem:** spec `003-numeros-pedidos` (ADR-012).
+
+### ADR-055 — Erros da compra e do cancelamento dentro da confirmação
+- **Decisão:** o erro aparece no próprio `ConfirmacaoAcao`, com "Tentar de novo" usando a mesma `Idempotency-Key`; fechar descarta a chave. Nas recusas de estado (RF20) a confirmação fecha, mostra o `detail` e recarrega o pedido.
+- **Justificativa:** repetir com a mesma chave não cobra duas vezes; recusa de estado pede a tela atualizada.
+- **Origem:** spec `003-numeros-pedidos` (ADR-013).
+
+### ADR-056 — Ativação na WABA como seção injetada na compra
+- **Decisão:** a página de compra recebe a prop `SecaoAtivacaoWaba`; sem ela, o campo `ativacaoWaba` não vai no corpo. Detalha a ADR-004.
+- **Justificativa:** a spec 006 do app encaixa a seção sem mexer no envio, e o RF11 fica testável agora.
+- **Origem:** spec `003-numeros-pedidos` (ADR-014).
+
+### ADR-057 — Filtros na URL no formato da API
+- **Decisão:** `status=A,B` na URL igual ao parâmetro da API; sem ordenação na URL (a API não tem esse parâmetro e ordena do mais novo para o mais antigo). Período inválido mostra erro no campo "Até" e o estado vazio "Período inválido", sem chamar a API.
+- **Justificativa:** a URL e a chamada usam o mesmo texto; nada de consulta com período que a API recusaria.
+- **Origem:** spec `003-numeros-pedidos` (ADR-015).
+
+### ADR-058 — Saldo insuficiente avisa sem travar a compra
+- **Decisão:** a tela mostra "Faltam R$ X", mas o botão "Comprar número" continua habilitado; quem decide é a API.
+- **Justificativa:** o saldo na tela pode estar desatualizado (recarga confirmada em outra aba).
+- **Origem:** spec `003-numeros-pedidos` (ADR-016).
+
+### ADR-059 — Ajustes ao contrato real da API
+- **Decisão:** `PedidoResumo` não tem `janelaExpiraEm`, então a tabela "Em andamento" mostra "Criado em". O cancelamento envia `Idempotency-Key` pela opção `request` do hook (a API exige, o OpenAPI não declara). 400 e 404 no detalhe viram "Pedido não encontrado". O filtro "Criado por" lista até 100 membros (`tamanho` máximo da API). Preço nulo é nível indisponível. Valor negativo usa o hífen do `formatarDinheiro`.
+- **Justificativa:** o contrato publicado vale sobre o texto da spec.
+- **Origem:** spec `003-numeros-pedidos` (ADR-017).
+
+### ADR-060 — Título da trilha definido pela página
+- **Decisão:** `useDefinirTituloRota(titulo)` deixa a página informar o título da trilha enquanto está montada, com prioridade sobre `handle.titulo`. O detalhe usa "Pedido {Nível}", sem o número.
+- **Justificativa:** o título depende do pedido carregado, e o `handle` da rota é fixo.
+- **Origem:** spec `003-numeros-pedidos` (ADR-018).
+
+### ADR-061 — Detalhes da execução
+- **Decisão:** ações do pedido num hook só (`use-acoes-pedido`), sem `use-cancelar-pedido` nem `use-filtros-pedidos` (a página usa `useFiltrosUrl` direto). `CANCELADO` com motivo `CLIENTE` mostra "Pedido cancelado. O valor voltou para o seu saldo.". A célula do `MenuAcoes` na lista para a propagação de clique e teclado, para não abrir o detalhe.
+- **Justificativa:** menos arquivos para a mesma regra; o texto cobre um caso que a spec não definiu.
+- **Origem:** spec `003-numeros-pedidos` (ADR-019).
+
+### ADR-062 — Recarga em páginas com endereço, não em modal
+- **Decisão:** `/carteira/recarga` cria a recarga e `/carteira/recargas/:idRecarga` acompanha o pagamento, com os textos e a ordem do protótipo.
+- **Justificativa:** um Pix pendente precisa de endereço para ser retomado ("Continuar pagamento"); um modal perderia o Pix ao fechar.
+- **Origem:** spec `004-carteira-recargas` (ADR-001).
+
+### ADR-063 — Termos como primeiro passo da recarga
+- **Decisão:** a página de recarga mostra o passo dos Termos enquanto `aceitos` for `false`, e uma versão nova volta ao passo. O texto completo abre em nova aba pela `url` da API.
+- **Justificativa:** o aceite acontece quando importa, e a regra fica com a API.
+- **Origem:** spec `004-carteira-recargas` (ADR-002).
+
+### ADR-064 — "Simular pagamento" decidido só pelo campo `simulavel`
+- **Decisão:** o botão aparece só com `simulavel: true` na recarga. O app não tem variável de ambiente para isso.
+- **Justificativa:** uma fonte de verdade, na API, sem risco de um build do app ligar a simulação.
+- **Origem:** spec `004-carteira-recargas` (ADR-003).
+
+### ADR-065 — Expiração do Pix pelo relógio, com uma releitura
+- **Decisão:** quando a contagem de `expiraEm` termina com a recarga `PENDENTE`, o app relê a recarga uma vez e já mostra "Este Pix expirou".
+- **Justificativa:** a API marca `EXPIRADA` numa varredura sem evento SSE, e consulta periódica é proibida.
+- **Origem:** spec `004-carteira-recargas` (ADR-004).
+
+### ADR-066 — CSV pelo cliente gerado com resposta `Blob`
+- **Decisão:** o `cliente-http.ts` devolve `Blob` quando o `Content-Type` não é JSON, e o CSV do extrato é baixado pela função gerada.
+- **Justificativa:** sessão por cookie, `ErroApi` e rastreio continuam iguais para o CSV, sem chamada HTTP à mão.
+- **Origem:** spec `004-carteira-recargas` (ADR-005).
+
+### ADR-067 — Recarga com confirmação mesmo sem débito imediato
+- **Decisão:** "Gerar Pix" abre a `ConfirmacaoAcao` com o valor e o aviso de não devolução.
+- **Justificativa:** mantém um só ciclo de vida para a chave de idempotência e reforça a regra de não devolução.
+- **Origem:** spec `004-carteira-recargas` (ADR-006).
+
+### ADR-068 — Atualização das recargas pelo evento da carteira
+- **Decisão:** `carteira.atualizada` invalida `/v1/carteira` e `/v1/recargas` inteiros.
+- **Justificativa:** o evento não traz o id da recarga, e as consultas de recarga abertas são poucas.
+- **Origem:** spec `004-carteira-recargas` (ADR-007).
+
+### ADR-069 — Regras e componentes compartilhados extraídos da carteira
+- **Decisão:** `erroDoPeriodo` (366 dias) fica em `compartilhado/utilitarios/datas.ts` e vale para pedidos e extrato. `CaixaCodigo` ganha a opção `compacto`, `SeloStatusRecarga` fica em `compartilhado/ui`, e `baixarArquivo` e `urlExternaSegura` viram utilitários.
+- **Justificativa:** uma regra só para o mesmo limite da API; o painel da Cronn e outras telas reutilizam o selo e os utilitários.
+- **Origem:** spec `004-carteira-recargas` (ADR-008).
+
+### ADR-070 — CSV pela função gerada dentro de uma mutação
+- **Decisão:** a exportação usa `useMutation` com `exportarExtratoCsv` e `Accept: text/csv`, confere o `Blob` em tempo de execução e não guarda o resultado no cache.
+- **Justificativa:** exportar é ação do usuário, e o OpenAPI ainda tipa a resposta como `void`.
+- **Origem:** spec `004-carteira-recargas` (ADR-009).
+
+### ADR-071 — Ajustes da carteira ao contrato real da API
+- **Decisão:** nomes do OpenAPI (`CarteiraResumo`, `RecargaStatus`, `LancamentoTipo`). `pix` e `expiraEm` são anuláveis, `simular-pagamento` envia `{}`, `Idempotency-Key` vai pelas opções da requisição, o filtro de status das recargas é de escolha única, e o link dos Termos aceita `http` (local) enquanto `linkPagamento` exige `https`.
+- **Justificativa:** o contrato publicado vale sobre o texto da spec.
+- **Origem:** spec `004-carteira-recargas` (ADR-010).
+
+### ADR-072 — Detalhes de tela da carteira
+- **Decisão:** valores sugeridos só dentro dos limites da API. A caixa dos Termos fica presa à versão. O valor é validado ao sair do campo e ao clicar em "Gerar Pix". O selo do Pix vencido mostra "Expirada". "Nova recarga" exige `carteira:recarregar`. Os filtros usam `useFiltrosUrl` direto.
+- **Justificativa:** casos que a spec não definiu, resolvidos pela API e pelo protótipo.
+- **Origem:** spec `004-carteira-recargas` (ADR-011).
+
+### ADR-073 — Segredo de chave e webhook mostrado uma vez, sem cache
+- **Decisão:** as mutações que criam chave, criam webhook e rotacionam segredo usam `gcTime: 0`. O `DialogoSegredoUnico` lê o `data` da mutação e, ao fechar, chama `reset()` antes de invalidar a lista. Nunca há `setQueryData` com o valor.
+- **Justificativa:** o segredo some da memória do app quando o diálogo fecha (RF-API-03 e skill `seguranca`).
+- **Origem:** spec `005-organizacao-integracoes` (ADR-005).
+
+### ADR-074 — Entregas de webhook atualizadas por botão
+- **Decisão:** botão "Atualizar" na lista de entregas e invalidação depois de testar e de reenviar, sem `refetchInterval`.
+- **Justificativa:** a API não publica evento SSE de entrega, e consulta periódica gasta o limite sem requisito de tempo real.
+- **Origem:** spec `005-organizacao-integracoes` (ADR-006).
+
+### ADR-075 — Corpo da entrega como texto pré-formatado
+- **Decisão:** o corpo aparece como texto mono do React, indentado quando é JSON válido e como veio quando não é.
+- **Justificativa:** legível para o integrador e sem risco de injeção, sem dependência nova.
+- **Origem:** spec `005-organizacao-integracoes` (ADR-007).
+
+### ADR-076 — Detalhes de tela das integrações
+- **Decisão:** as tentativas aparecem na gaveta com `LinhaDoTempo`, e o corpo tem o botão "Copiar corpo". "Reenviar" fica escondido para `PENDENTE`. Os erros das ações vão em toast. O interruptor "Ativo" grava a resposta do `PATCH`. Remover apaga a consulta do detalhe antes de navegar. A aba fica na URL (`?aba=chaves|webhooks`). Os mapas de domínio ficam em `funcionalidades/organizacao/dominio/integracoes.ts`.
+- **Justificativa:** o axe recusou a tabela com rolagem na gaveta de 440 px, e a API responde 409 ao reenviar uma entrega pendente.
+- **Origem:** spec `005-organizacao-integracoes` (ADR-009).
+
+### ADR-077 — Ajustes das integrações ao contrato real da API
+- **Decisão:** o reenvio trata 409 `WEBHOOK_ENTREGA_EM_ANDAMENTO` e 422 `WEBHOOK_INATIVO`. As listas de chaves e webhooks não têm paginação (`{ itens }`). As tentativas vêm de `historicoTentativas`. O limite de 2048 da URL fica com a API.
+- **Justificativa:** o contrato publicado vale sobre o texto da spec.
+- **Origem:** spec `005-organizacao-integracoes` (ADR-010).
+
+### ADR-078 — `/organizacao/api` com chaves e webhooks (substitui a ADR-034)
+- **Decisão:** `/organizacao/api` tem as abas "Chaves de API" e "Webhooks". A rota `organizacao/api/webhooks/:idWebhook` é registrada atrás da guarda de 2FA, e o "em breve" sai.
+- **Justificativa:** a spec 009 da API publicou as rotas que bloqueavam a spec 005.
+- **Origem:** spec `005-organizacao-integracoes` (ADR-011).
+
+### ADR-079 — Operador vê as telas da Meta
+- **Decisão:** `permissoes.ts` e a tabela de rotas liberam `ADMIN` e `OPERADOR` em `/integracoes/*`. As ações de gestão continuam exigindo `meta:gerenciar`.
+- **Justificativa:** o Operador precisa saber quais WABAs estão disponíveis e por quê.
+- **Origem:** spec `006-meta-waba` (ADR-001).
+
+### ADR-080 — SDK do Facebook carregado só no clique
+- **Decisão:** o script `connect.facebook.net` é inserido só no clique de "Conectar conta Meta" ou "Reautorizar". A CSP do nginx libera `connect.facebook.net` (script), `www.facebook.com` e `web.facebook.com` (frame) e `*.facebook.com` (connect).
+- **Justificativa:** quem não conecta BM nunca baixa o SDK.
+- **Origem:** spec `006-meta-waba` (ADR-002).
+
+### ADR-081 — Ouvinte do Embedded Signup antes de abrir a janela
+- **Decisão:** o ouvinte de `message` é registrado antes de `FB.login`, aceita só as origens da Meta e o tipo `WA_EMBEDDED_SIGNUP`, e é removido ao terminar.
+- **Justificativa:** segue o fluxo documentado da Meta, e validar origem e tipo impede que outra página injete dados.
+- **Origem:** spec `006-meta-waba` (ADR-003).
+
+### ADR-082 — Gestão de BMs montada no cliente
+- **Decisão:** o app lista as BMs e consulta o detalhe de cada uma em paralelo para montar a tabela.
+- **Justificativa:** uma organização tem poucas BMs, e só rotas existentes são usadas.
+- **Origem:** spec `006-meta-waba` (ADR-004).
+
+### ADR-083 — Ativação WABA da compra dentro de `pedidos`
+- **Decisão:** a seção da compra, o cartão de acompanhamento, o diálogo do PIN e os rótulos ficam em `funcionalidades/pedidos/componentes/ativacao-waba/`, ligados pela prop `SecaoAtivacaoWaba`.
+- **Justificativa:** mantém a fronteira entre funcionalidades sem mover regra da Meta para `compartilhado`.
+- **Origem:** spec `006-meta-waba` (ADR-005).
+
+### ADR-084 — Cartão de ativação só com `meta:ler`
+- **Decisão:** o cartão e a consulta da ativação só existem com `meta:ler` na organização ativa.
+- **Justificativa:** evita um 403 previsível e respeita a permissão.
+- **Origem:** spec `006-meta-waba` (ADR-006).
+
+### ADR-085 — Sincronizar BM com espera local de 60 s
+- **Decisão:** depois do 202, a ação fica desabilitada por 60 s naquela BM, e a BM é invalidada no evento SSE.
+- **Justificativa:** evita cliques repetidos sem consulta periódica.
+- **Origem:** spec `006-meta-waba` (ADR-007).
+
+### ADR-086 — PIN da ativação lido por mutação, sem cache
+- **Decisão:** "Ver PIN" confirma e abre um `Modal`. A leitura usa `useMutation` com `gcTime: 0` e `reset()` ao fechar.
+- **Justificativa:** o PIN não fica no cache, e o SSE não relê o PIN (cada leitura gera auditoria).
+- **Origem:** spec `006-meta-waba` (ADR-008).
+
+### ADR-087 — Detalhes de tela da Meta
+- **Decisão:** Admin sem 2FA vê o botão desabilitado com o link da 2FA. Com a integração desativada, o app lê só a configuração. A recusa da ativação na compra aparece no cartão da WABA. 400 e 404 no detalhe da BM viram "Conta Meta não encontrada". A Gestão de BMs tem a coluna "Números".
+- **Justificativa:** casos que a spec não definiu, resolvidos pelas regras da API.
+- **Origem:** spec `006-meta-waba` (ADR-009).
+
+### ADR-088 — Ajustes da Meta ao contrato real
+- **Decisão:** a falha da ativação vem de `status: FALHOU` com `etapas.falhouEm`. O nome da BM da WABA vem de `GET /v1/meta/bms`. O destino das notificações vem do `link` da API. O critério integrado segue o RF02 (o Operador não vê o botão).
+- **Justificativa:** o contrato publicado vale sobre o texto da spec.
+- **Origem:** spec `006-meta-waba` (ADR-010).
+
+### ADR-089 — Plataforma: escrita por permissão, Suporte só leitura
+- **Decisão:** rota e menu por perfil (`permissoes.ts`). Cada botão de escrita depende de `plataforma:configurar`, `plataforma:financeiro` ou `plataforma:moderar` em `usuario.permissoesPlataforma`, e o Suporte não vê os botões.
+- **Justificativa:** é a mesma regra do resto do app: o perfil abre a tela, a permissão habilita a ação.
+- **Origem:** spec `008-painel-plataforma` (ADR-001).
+
+### ADR-090 — Sem `/plataforma/ajustes`; ações no contexto
+- **Decisão:** o ajuste fica no detalhe da organização, o estorno no detalhe do pedido, e o histórico na auditoria filtrada por `carteira.ajuste_manual` e `carteira.estorno_manual`.
+- **Justificativa:** a ação acontece onde o Super Admin já está olhando, com os dados de contexto.
+- **Origem:** spec `008-painel-plataforma` (ADR-002).
+
+### ADR-091 — Credenciais de provedor só de escrita
+- **Decisão:** o formulário usa `EntradaSenha` sempre vazio e envia `{ credenciais: { credencial, segredoWebhook? } }`. A tela nunca mostra o segredo.
+- **Justificativa:** segue o contrato sem inventar campos e sem expor segredo.
+- **Origem:** spec `008-painel-plataforma` (ADR-003).
+
+### ADR-092 — Cotação do dólar com até 4 casas
+- **Decisão:** o app aceita até 4 casas decimais, digitadas com vírgula e enviadas como texto com ponto.
+- **Justificativa:** é o que a rota chamada aceita.
+- **Origem:** spec `008-painel-plataforma` (ADR-004).
+
+### ADR-093 — Redirecionar os caminhos `/admin` das notificações
+- **Decisão:** rotas de redirecionamento no app, com as mesmas guardas. `/admin/recargas/:id` leva a `/plataforma/recargas?status=EM_ANALISE&destaque=:id`.
+- **Justificativa:** o link das notificações funciona sem esperar mudança na API.
+- **Origem:** spec `008-painel-plataforma` (ADR-005 e ADR-006).
+
+### ADR-094 — Painel da plataforma sem gráfico
+- **Decisão:** cartões de métrica e tabela de provedores, com período padrão de 30 dias editável na URL.
+- **Justificativa:** mostra o que a API devolve, sem dependência nova de gráfico.
+- **Origem:** spec `008-painel-plataforma` (ADR-007).
+
+### ADR-095 — Confirmar antes de mudar preço, cotação ou desativar provedor
+- **Decisão:** `ConfirmacaoAcao` com o valor atual e o novo antes de salvar. Ativar e mudar a prioridade salvam direto.
+- **Justificativa:** um zero a mais no preço afeta todos os clientes.
+- **Origem:** spec `008-painel-plataforma` (ADR-008).
+
+### ADR-096 — Detalhes da execução do painel
+- **Decisão:** `useBuscaAdiada` (400 ms). `TabelaDados` com `linhaDestacada`. Peças da 2FA obrigatória em `compartilhado/dominio/dois-fatores.ts`. Ajuste, estorno e preço com a `Idempotency-Key` nascendo na confirmação e reaproveitada só depois de um 5xx. Credenciais com `gcTime: 0`. `status-landing.ts` criado conforme a spec 007.
+- **Justificativa:** uma requisição por busca, sem segredo em cache, sem importar de `app/` e sem mapas duplicados.
+- **Origem:** spec `008-painel-plataforma` (ADR-009).
+
+### ADR-097 — Ajustes do painel ao contrato real
+- **Decisão:** sem `saldoBaixo` (o app mostra o saldo e a hora da leitura) e sem filtro `provedorId`. O provedor é endereçado pelo `identificador`. A faixa de preço é de 100 a 100 000 centavos. O período do painel vai em `[de, ate)` ISO, em São Paulo.
+- **Justificativa:** o contrato publicado vale sobre a spec (ADR-011 a ADR-014 da spec 010 da API).
+- **Origem:** spec `008-painel-plataforma` (ADR-010).
+
 ## Questões em aberto
 
 - As listadas no PRD do produto.

@@ -48,7 +48,13 @@ describe('eventos em tempo real', () => {
 
   it('cada tipo de evento invalida os recursos afetados', async () => {
     const { cliente, encerrar, fonte } = preparar();
-    for (const chave of ['/v1/pedidos', '/v1/carteira', '/v1/notificacoes', '/v1/organizacoes']) {
+    for (const chave of [
+      '/v1/pedidos',
+      '/v1/carteira',
+      '/v1/notificacoes',
+      '/v1/organizacoes',
+      '/v1/meta/ativacoes',
+    ]) {
       cliente.setQueryData([chave], 1);
     }
     expect(fonte.url).toBe('http://localhost:3333/v1/eventos');
@@ -60,7 +66,38 @@ describe('eventos em tempo real', () => {
 
     fonte.emitir('pedido.atualizado', '{"id":"2"}');
     await Promise.resolve();
-    expect(invalidadas(cliente)).toEqual(['/v1/carteira', '/v1/notificacoes', '/v1/pedidos']);
+    // A ativação na WABA também avança por `pedido.atualizado` (spec 006, RF21).
+    expect(invalidadas(cliente)).toEqual([
+      '/v1/carteira',
+      '/v1/meta/ativacoes',
+      '/v1/notificacoes',
+      '/v1/pedidos',
+    ]);
+    encerrar();
+  });
+
+  it('carteira.atualizada invalida saldo, extrato e recargas (spec 004, RF04)', async () => {
+    const { cliente, encerrar, fonte } = preparar();
+    for (const chave of [
+      '/v1/carteira',
+      '/v1/carteira/lancamentos',
+      '/v1/recargas',
+      '/v1/recargas/0193a3f2-3333-7000-8000-000000000001',
+      '/v1/pedidos',
+    ]) {
+      cliente.setQueryData([chave], 1);
+    }
+    fonte.emitir(
+      'carteira.atualizada',
+      '{"saldoDisponivelCentavos":5000,"saldoReservadoCentavos":0}',
+    );
+    await Promise.resolve();
+    expect(invalidadas(cliente)).toEqual([
+      '/v1/carteira',
+      '/v1/carteira/lancamentos',
+      '/v1/recargas',
+      '/v1/recargas/0193a3f2-3333-7000-8000-000000000001',
+    ]);
     encerrar();
   });
 

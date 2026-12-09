@@ -136,4 +136,22 @@ describe('TabelaDados', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
     expect(aoMudarPagina).toHaveBeenCalledWith(2);
   });
+
+  it('realça a linha destacada com aria-current, sem mudar as outras', () => {
+    render(
+      <TabelaDados
+        rotulo="Pedidos"
+        colunas={COLUNAS}
+        linhas={LINHAS}
+        chaveLinha={(l) => l.id}
+        linhaDestacada={(l) => l.id === LINHAS[1]!.id}
+      />,
+    );
+    const destacada = screen.getByRole('cell', { name: 'Bruno' }).closest('tr')!;
+    expect(destacada).toHaveAttribute('aria-current', 'true');
+    expect(destacada).toHaveClass('bg-info-suave');
+    expect(screen.getByRole('cell', { name: 'Ana' }).closest('tr')).not.toHaveAttribute(
+      'aria-current',
+    );
+  });
 });

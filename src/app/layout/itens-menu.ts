@@ -1,9 +1,11 @@
 import {
+  Banknote,
   Building2,
   ChartNoAxesCombined,
   Cog,
   FileText,
   Gauge,
+  Globe,
   KeyRound,
   LayoutDashboard,
   ListOrdered,
@@ -11,10 +13,11 @@ import {
   Megaphone,
   PlusCircle,
   ReceiptText,
+  ScrollText,
   Server,
   ShieldCheck,
   Tags,
-  Undo2,
+  UserCog,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -98,12 +101,26 @@ export const SECOES_MENU: readonly SecaoMenu[] = [
   },
   {
     rotulo: 'Plataforma',
+    // Spec 008 (RF01): nove entradas; o ajuste e o estorno ficam no detalhe (ADR-002).
     itens: [
       { rotulo: 'Painel', para: '/plataforma', icone: Gauge, permissao: 'plataforma' },
+      {
+        rotulo: 'Provedores',
+        para: '/plataforma/provedores',
+        icone: Server,
+        permissao: 'plataforma',
+      },
+      { rotulo: 'Preços', para: '/plataforma/precos', icone: Tags, permissao: 'plataforma' },
       {
         rotulo: 'Organizações',
         para: '/plataforma/organizacoes',
         icone: ShieldCheck,
+        permissao: 'plataforma',
+      },
+      {
+        rotulo: 'Usuários',
+        para: '/plataforma/usuarios',
+        icone: UserCog,
         permissao: 'plataforma',
       },
       {
@@ -113,16 +130,21 @@ export const SECOES_MENU: readonly SecaoMenu[] = [
         permissao: 'plataforma',
       },
       {
-        rotulo: 'Provedores',
-        para: '/plataforma/provedores',
-        icone: Server,
+        rotulo: 'Recargas',
+        para: '/plataforma/recargas',
+        icone: Banknote,
         permissao: 'plataforma',
       },
-      { rotulo: 'Preços', para: '/plataforma/precos', icone: Tags, permissao: 'plataforma' },
       {
-        rotulo: 'Ajustes e estornos',
-        para: '/plataforma/ajustes',
-        icone: Undo2,
+        rotulo: 'Landings',
+        para: '/plataforma/landings',
+        icone: Globe,
+        permissao: 'plataforma',
+      },
+      {
+        rotulo: 'Auditoria',
+        para: '/plataforma/auditoria',
+        icone: ScrollText,
         permissao: 'plataforma',
       },
     ],

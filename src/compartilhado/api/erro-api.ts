@@ -19,6 +19,8 @@ const esquemaProblemDetails = z.object({
   codigo: z.string().optional(),
   rastreio: z.string().optional(),
   erros: z.array(z.object({ campo: z.string(), mensagem: z.string() })).optional(),
+  /** Só em `CARTEIRA_SALDO_INSUFICIENTE`: quanto falta recarregar (ADR-011 da spec 004 da API). */
+  faltaCentavos: z.number().int().optional(),
 });
 
 const CODIGO_SEM_CONEXAO = 'SEM_CONEXAO';
@@ -32,6 +34,7 @@ interface DadosErroApi {
   rastreio?: string | undefined;
   erros?: ErroCampo[] | undefined;
   segundosParaTentarDeNovo?: number | undefined;
+  faltaCentavos?: number | undefined;
 }
 
 /** Único tipo de erro lançado pelo cliente HTTP. A mensagem para o usuário é `detail`. */
@@ -43,6 +46,8 @@ export class ErroApi extends Error {
   readonly rastreio: string | undefined;
   readonly erros: readonly ErroCampo[];
   readonly segundosParaTentarDeNovo: number | undefined;
+  /** Quanto falta recarregar, em centavos (`CARTEIRA_SALDO_INSUFICIENTE`). */
+  readonly faltaCentavos: number | undefined;
 
   constructor(dados: DadosErroApi, opcoes?: ErrorOptions) {
     super(dados.detail, opcoes);
@@ -54,6 +59,7 @@ export class ErroApi extends Error {
     this.rastreio = dados.rastreio;
     this.erros = dados.erros ?? [];
     this.segundosParaTentarDeNovo = dados.segundosParaTentarDeNovo;
+    this.faltaCentavos = dados.faltaCentavos;
   }
 
   /** Erros por campo como mapa `campo -> mensagem`, para aplicar com setError. */
@@ -87,7 +93,7 @@ export class ErroApi extends Error {
         segundosParaTentarDeNovo,
       });
     }
-    const { detail, codigo, title, rastreio, erros } = problema.data;
+    const { detail, codigo, title, rastreio, erros, faltaCentavos } = problema.data;
     return new ErroApi({
       status: resposta.status,
       codigo: codigo ?? CODIGO_ERRO_INESPERADO,
@@ -96,6 +102,7 @@ export class ErroApi extends Error {
       rastreio,
       erros,
       segundosParaTentarDeNovo,
+      faltaCentavos,
     });
   }
 }

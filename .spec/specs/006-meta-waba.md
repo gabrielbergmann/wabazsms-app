@@ -12,9 +12,9 @@
 |-------|-------|
 | ID | 006 |
 | Slug | `meta-waba` |
-| Status | Rascunho |
+| Status | Concluída |
 | Criada em | 2026-12-03 |
-| Atualizada em | 2026-12-03 |
+| Atualizada em | 2026-12-08 |
 | Responsável | Gabriel (decisões provisórias do agente) |
 
 ## Objetivo
@@ -456,6 +456,31 @@ a `/pedidos/:idPedido` do pedido da ativação.
 - **Consequências:** o resultado pode aparecer só na invalidação de 60 s; lacuna registrada
   (evento SSE de sincronização).
 
+### ADR-008 — PIN da ativação lido por mutação, sem cache (atende: RF22, RF23, RNF01)
+- **Decisão:** "Ver PIN" abre uma confirmação e depois um `Modal` com o botão "Entendi". A leitura usa `useMutation` com a função gerada `verPinAtivacaoWaba`, `gcTime: 0` e `reset()` ao fechar.
+- **Motivo:** o PIN não entra no cache de consultas, e o SSE que invalida `/v1/meta/ativacoes` não relê o PIN, o que geraria uma entrada nova de auditoria. Segue o mesmo padrão do segredo único (ADR-005 da spec 005).
+
+### ADR-009 — Detalhes de tela da Meta definidos na execução (atende: RF01, RF02, RF13, RF14, RF15, RF17, RF19)
+- **Decisão:**
+  - o Admin sem 2FA vê "Conectar conta Meta" desabilitado, com o link para ativar a 2FA, porque sem 2FA a API não manda `meta:gerenciar`;
+  - com a integração desativada, o app lê só a configuração e não chama as listagens, que responderiam `META_INTEGRACAO_DESATIVADA`;
+  - na compra, uma recusa da ativação fecha a confirmação e mostra o `detail` no cartão da WABA, ou no campo "Nome de exibição" quando o código é `META_NOME_EXIBICAO_INVALIDO`; as outras recusas ficam no diálogo;
+  - uma WABA que some da lista ao recarregar esvazia o campo e bloqueia "Comprar número";
+  - no detalhe da BM, 400 e 404 mostram "Conta Meta não encontrada";
+  - a Gestão de BMs tem a coluna "Números", com uma leitura por WABA;
+  - valor fora do mapa aparece como "Desconhecida" em qualidade e saúde e como "Desconhecido" em status do número e do nome.
+- **Motivo:** casos que a spec não definiu, resolvidos pelas regras da API e pelos padrões das specs 003 a 005.
+
+### ADR-010 — Ajustes ao contrato real e aos critérios (atende: RF02, RF13, RF20, RF21)
+- **Decisão:**
+  - `AtivacaoWabaEtapa` não tem `FALHOU`: a falha vem de `status: FALHOU` com `etapas.falhouEm`, e a linha do tempo marca como falha a primeira etapa que não chegou;
+  - `WabaMeta` não traz o nome da BM, então "WABA · BM" cruza com `GET /v1/meta/bms`;
+  - a compra continua com `useState`, como a 003 deixou, e a seção entra pela prop `SecaoAtivacaoWaba`;
+  - a linha do resumo da compra mostra só o nome de exibição;
+  - o destino das notificações da Meta vem do `link` da API;
+  - o critério integrado foi corrigido para seguir o RF02 (o Operador não vê o botão; o Admin vê desabilitado).
+- **Motivo:** o contrato publicado vale sobre o texto da spec, e o critério contradizia o RF02.
+
 ## Riscos e trade-offs
 
 - Mudança no formato da mensagem do Cadastro Incorporado → ouvinte isolado no hook, teste com
@@ -478,34 +503,34 @@ a `/pedidos/:idPedido` do pedido da ativação.
 
 ## Critérios de aceitação
 
-- [ ] (RF01, RNF01) Com `habilitado: false`, a tela DEVE exibir "A integração com a Meta não está configurada neste ambiente.", o botão DEVE estar desabilitado e nenhum `script` com `connect.facebook.net` DEVE existir no documento. _(Vitest com MSW)_
-- [ ] (RF02) Para Operador, "Conectar conta Meta" NÃO DEVE aparecer; para Admin com `exigeSegundoFator: true`, DEVE estar desabilitado com o link para `/conta/seguranca?obrigatoria=1&voltar=%2Fintegracoes%2Fcontas-meta`. _(Vitest)_
-- [ ] (RF03) QUANDO o Admin clicar duas vezes em "Conectar conta Meta", o script do SDK DEVE ser inserido uma única vez e `FB.init` DEVE receber o `appId` da configuração. _(Vitest com `FB` falso)_
-- [ ] (RF04) Uma mensagem de origem `https://evil.example` com `type: WA_EMBEDDED_SIGNUP` DEVE ser ignorada; uma de `https://www.facebook.com` com `event: FINISH` DEVE guardar os três ids. _(Vitest com `MessageEvent`)_
-- [ ] (RF05) `FB.login` DEVE ser chamado com `config_id`, `response_type: "code"`, `override_default_response_type: true` e `extras` com a versão da configuração. _(Vitest)_
-- [ ] (RF06) Com `FINISH` e código, o app DEVE chamar `POST /v1/meta/conexoes` com `codigo`, `metaBmId`, `metaWabaId` e `metaNumeroTelefoneId`, exibir "Conta Meta conectada." e recarregar a lista. _(Vitest com MSW)_
-- [ ] (RF07) Com `CANCEL` ou janela fechada sem código, nenhuma chamada à API DEVE ocorrer e o toast "Conexão com a Meta não concluída. Tente de novo." DEVE aparecer; SE a API responder `META_CODIGO_INVALIDO`, o `detail` DEVE aparecer num `Aviso` com o rastreio. _(Vitest com MSW)_
-- [ ] (RF08, RNF03) Depois de uma conexão, `localStorage`, `sessionStorage` e a URL NÃO DEVEM conter o código nem os ids da Meta. _(Vitest)_
-- [ ] (RF09) Sem BMs, a tela DEVE exibir "Nenhuma conta conectada"; com BMs, cada cartão DEVE mostrar nome, status em texto e última sincronização. _(Vitest com MSW)_
-- [ ] (RF10) Uma BM `EXIGE_REAUTORIZACAO` DEVE exibir o aviso de reautorização e, para Admin, a ação "Reautorizar". _(Vitest)_
-- [ ] (RF11) QUANDO "Sincronizar" for usado, o app DEVE chamar `POST /v1/meta/bms/{id}/sincronizar` e a ação DEVE ficar desabilitada por 60 s. _(Vitest com relógio falso)_
-- [ ] (RF12) QUANDO "Desconectar" for confirmado, o app DEVE chamar `DELETE /v1/meta/bms/{id}` e exibir o `aviso` da resposta; SE responder 409 `META_BM_COM_ATIVACAO_EM_ANDAMENTO`, o `detail` DEVE aparecer no diálogo. _(Vitest com MSW)_
-- [ ] (RF13) Com duas BMs e três WABAs, a Gestão de BMs DEVE exibir três linhas e `?bm=` DEVE filtrar para as WABAs daquela BM. _(Vitest com MSW)_
-- [ ] (RF14) O detalhe da BM DEVE listar os números de cada WABA; SE a BM não existir, DEVE exibir "Conta Meta não encontrada". _(Vitest com MSW)_
-- [ ] (RF15) Qualidade `GREEN` DEVE aparecer como "Alta" e um valor fora do mapa como "Desconhecida". _(Vitest)_
-- [ ] (RF16) Para Financeiro ou com `habilitado: false`, o cartão "Ativar numa WABA" NÃO DEVE aparecer em `/pedidos/novo`. _(Vitest)_
-- [ ] (RF17) QUANDO o `Interruptor` for ligado sem WABA disponível, DEVE aparecer "Nenhuma WABA disponível para ativação." com o link "Ver contas Meta". _(Vitest com MSW)_
-- [ ] (RF18) Com o `Interruptor` ligado, WABA escolhida e nome "Loja Exemplo", o corpo de `POST /v1/pedidos` DEVE conter `ativacaoWaba: { wabaId, nomeExibicao: "Loja Exemplo" }`; desligado, o corpo NÃO DEVE conter `ativacaoWaba`. _(Vitest com MSW)_
-- [ ] (RF19) SE a criação responder 422 `META_WABA_INDISPONIVEL`, o `detail` DEVE aparecer no cartão da WABA e a lista de WABAs DEVE ser recarregada. _(Vitest com MSW)_
-- [ ] (RF20) No detalhe de um pedido com ativação em `CODIGO_SOLICITADO`, a `LinhaDoTempo` DEVE mostrar "Número adicionado na WABA" e "Código pedido à Meta" com horário e "Código recebido" como próxima etapa. _(Vitest com MSW)_
-- [ ] (RF21, RNF04) QUANDO o SSE entregar `pedido.atualizado`, a consulta de `/v1/meta/ativacoes` DEVE ser invalidada e o cartão DEVE mostrar a nova etapa em até 2 s. _(Vitest com relógio falso)_
-- [ ] (RF22) Com a ativação `FALHOU`, o cartão DEVE exibir `erro.mensagem` e "O número comprado continua seu; o pedido segue as regras de venda concluída.". _(Vitest)_
-- [ ] (RF23, RNF03) QUANDO o Admin confirmar "Ver PIN", o app DEVE chamar `GET /v1/meta/ativacoes/{id}/pin`, mostrar o PIN com `BotaoCopiar` e, ao fechar, o PIN NÃO DEVE existir no documento nem no cache. _(Vitest com MSW)_
-- [ ] (RF24) SE a rota do PIN responder 404 `META_PIN_INDISPONIVEL`, o `detail` DEVE aparecer no diálogo. _(Vitest com MSW)_
-- [ ] (RF25) O menu DEVE exibir "Contas Meta" e "Gestão de BMs" para `ADMIN` e `OPERADOR` e não para `FINANCEIRO`. _(Vitest, `permissoes.spec.ts`)_
-- [ ] (RF01, RF25) Com a API local em modo de integração desativada, um Operador DEVE abrir `/integracoes/contas-meta` e ver o aviso e o botão desabilitado. _(Playwright integrado, `e2e/integrado/meta-desativada.spec.ts`, curto)_
-- [ ] (RNF02) `docker/default.conf.template` DEVE conter as origens da Meta do RNF02 e nenhuma outra nova. _(revisão do diff e teste de cabeçalho do contêiner da 001)_
-- [ ] (RNF06) `pnpm check` DEVE passar com cobertura ≥ 80%.
+- [x] (RF01, RNF01) Com `habilitado: false`, a tela DEVE exibir "A integração com a Meta não está configurada neste ambiente.", o botão DEVE estar desabilitado e nenhum `script` com `connect.facebook.net` DEVE existir no documento. _(Vitest com MSW)_
+- [x] (RF02) Para Operador, "Conectar conta Meta" NÃO DEVE aparecer; para Admin com `exigeSegundoFator: true`, DEVE estar desabilitado com o link para `/conta/seguranca?obrigatoria=1&voltar=%2Fintegracoes%2Fcontas-meta`. _(Vitest)_
+- [x] (RF03) QUANDO o Admin clicar duas vezes em "Conectar conta Meta", o script do SDK DEVE ser inserido uma única vez e `FB.init` DEVE receber o `appId` da configuração. _(Vitest com `FB` falso)_
+- [x] (RF04) Uma mensagem de origem `https://evil.example` com `type: WA_EMBEDDED_SIGNUP` DEVE ser ignorada; uma de `https://www.facebook.com` com `event: FINISH` DEVE guardar os três ids. _(Vitest com `MessageEvent`)_
+- [x] (RF05) `FB.login` DEVE ser chamado com `config_id`, `response_type: "code"`, `override_default_response_type: true` e `extras` com a versão da configuração. _(Vitest)_
+- [x] (RF06) Com `FINISH` e código, o app DEVE chamar `POST /v1/meta/conexoes` com `codigo`, `metaBmId`, `metaWabaId` e `metaNumeroTelefoneId`, exibir "Conta Meta conectada." e recarregar a lista. _(Vitest com MSW)_
+- [x] (RF07) Com `CANCEL` ou janela fechada sem código, nenhuma chamada à API DEVE ocorrer e o toast "Conexão com a Meta não concluída. Tente de novo." DEVE aparecer; SE a API responder `META_CODIGO_INVALIDO`, o `detail` DEVE aparecer num `Aviso` com o rastreio. _(Vitest com MSW)_
+- [x] (RF08, RNF03) Depois de uma conexão, `localStorage`, `sessionStorage` e a URL NÃO DEVEM conter o código nem os ids da Meta. _(Vitest)_
+- [x] (RF09) Sem BMs, a tela DEVE exibir "Nenhuma conta conectada"; com BMs, cada cartão DEVE mostrar nome, status em texto e última sincronização. _(Vitest com MSW)_
+- [x] (RF10) Uma BM `EXIGE_REAUTORIZACAO` DEVE exibir o aviso de reautorização e, para Admin, a ação "Reautorizar". _(Vitest)_
+- [x] (RF11) QUANDO "Sincronizar" for usado, o app DEVE chamar `POST /v1/meta/bms/{id}/sincronizar` e a ação DEVE ficar desabilitada por 60 s. _(Vitest com relógio falso)_
+- [x] (RF12) QUANDO "Desconectar" for confirmado, o app DEVE chamar `DELETE /v1/meta/bms/{id}` e exibir o `aviso` da resposta; SE responder 409 `META_BM_COM_ATIVACAO_EM_ANDAMENTO`, o `detail` DEVE aparecer no diálogo. _(Vitest com MSW)_
+- [x] (RF13) Com duas BMs e três WABAs, a Gestão de BMs DEVE exibir três linhas e `?bm=` DEVE filtrar para as WABAs daquela BM. _(Vitest com MSW)_
+- [x] (RF14) O detalhe da BM DEVE listar os números de cada WABA; SE a BM não existir, DEVE exibir "Conta Meta não encontrada". _(Vitest com MSW)_
+- [x] (RF15) Qualidade `GREEN` DEVE aparecer como "Alta" e um valor fora do mapa como "Desconhecida". _(Vitest)_
+- [x] (RF16) Para Financeiro ou com `habilitado: false`, o cartão "Ativar numa WABA" NÃO DEVE aparecer em `/pedidos/novo`. _(Vitest)_
+- [x] (RF17) QUANDO o `Interruptor` for ligado sem WABA disponível, DEVE aparecer "Nenhuma WABA disponível para ativação." com o link "Ver contas Meta". _(Vitest com MSW)_
+- [x] (RF18) Com o `Interruptor` ligado, WABA escolhida e nome "Loja Exemplo", o corpo de `POST /v1/pedidos` DEVE conter `ativacaoWaba: { wabaId, nomeExibicao: "Loja Exemplo" }`; desligado, o corpo NÃO DEVE conter `ativacaoWaba`. _(Vitest com MSW)_
+- [x] (RF19) SE a criação responder 422 `META_WABA_INDISPONIVEL`, o `detail` DEVE aparecer no cartão da WABA e a lista de WABAs DEVE ser recarregada. _(Vitest com MSW)_
+- [x] (RF20) No detalhe de um pedido com ativação em `CODIGO_SOLICITADO`, a `LinhaDoTempo` DEVE mostrar "Número adicionado na WABA" e "Código pedido à Meta" com horário e "Código recebido" como próxima etapa. _(Vitest com MSW)_
+- [x] (RF21, RNF04) QUANDO o SSE entregar `pedido.atualizado`, a consulta de `/v1/meta/ativacoes` DEVE ser invalidada e o cartão DEVE mostrar a nova etapa em até 2 s. _(Vitest com relógio falso)_
+- [x] (RF22) Com a ativação `FALHOU`, o cartão DEVE exibir `erro.mensagem` e "O número comprado continua seu; o pedido segue as regras de venda concluída.". _(Vitest)_
+- [x] (RF23, RNF03) QUANDO o Admin confirmar "Ver PIN", o app DEVE chamar `GET /v1/meta/ativacoes/{id}/pin`, mostrar o PIN com `BotaoCopiar` e, ao fechar, o PIN NÃO DEVE existir no documento nem no cache. _(Vitest com MSW)_
+- [x] (RF24) SE a rota do PIN responder 404 `META_PIN_INDISPONIVEL`, o `detail` DEVE aparecer no diálogo. _(Vitest com MSW)_
+- [x] (RF25) O menu DEVE exibir "Contas Meta" e "Gestão de BMs" para `ADMIN` e `OPERADOR` e não para `FINANCEIRO`. _(Vitest, `permissoes.spec.ts`)_
+- [x] (RF01, RF02, RF25) Com a API local em modo de integração desativada, um Operador DEVE abrir `/integracoes/contas-meta` e ver o aviso sem o botão (RF02), e um Admin DEVE ver o aviso e o botão desabilitado (ver ADR-010). _(Playwright integrado, `e2e/integrado/meta-desativada.spec.ts`, curto)_
+- [x] (RNF02) `docker/default.conf.template` DEVE conter as origens da Meta do RNF02 e nenhuma outra nova. _(revisão do diff e teste de cabeçalho do contêiner da 001)_
+- [x] (RNF06) `pnpm check` DEVE passar com cobertura ≥ 80%.
 
 ## Plano de implementação
 

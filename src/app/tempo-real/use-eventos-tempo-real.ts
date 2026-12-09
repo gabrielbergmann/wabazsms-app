@@ -1,10 +1,12 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { CAMINHO_CARTEIRA } from '@/compartilhado/api/contrato-provisorio';
+import { getObterCarteiraQueryKey } from '@/compartilhado/api/gerado/hooks/carteira/carteira';
 import { getListarMembrosQueryKey } from '@/compartilhado/api/gerado/hooks/membros/membros';
+import { getListarAtivacoesWabaQueryKey } from '@/compartilhado/api/gerado/hooks/meta/meta';
 import { getListarNotificacoesQueryKey } from '@/compartilhado/api/gerado/hooks/notificacoes/notificacoes';
 import { getObterOrganizacaoQueryKey } from '@/compartilhado/api/gerado/hooks/organizacao/organizacao';
+import { getListarRecargasQueryKey } from '@/compartilhado/api/gerado/hooks/recargas/recargas';
 import { chaveSessao, opcoesConsultaSessao } from '@/compartilhado/api/sessao';
 import {
   abrirFluxoEventos,
@@ -22,12 +24,23 @@ import { exibirToast } from '@/compartilhado/ui/toast';
 
 const [CAMINHO_SESSAO] = chaveSessao();
 const [CAMINHO_NOTIFICACOES] = getListarNotificacoesQueryKey();
+const [CAMINHO_CARTEIRA] = getObterCarteiraQueryKey();
+const [CAMINHO_RECARGAS] = getListarRecargasQueryKey();
+const [CAMINHO_ATIVACOES_WABA] = getListarAtivacoesWabaQueryKey();
 
 /** Prefixos de chave invalidados por tipo de evento (RF21 da spec 001, RF05 da spec 005). */
 export const RECURSOS_POR_EVENTO = {
-  // Pedido mexe na reserva do saldo e nas listas da plataforma.
-  'pedido.atualizado': ['/v1/pedidos', CAMINHO_CARTEIRA, '/v1/plataforma/pedidos'],
-  'carteira.atualizada': [CAMINHO_CARTEIRA],
+  // Pedido mexe na reserva do saldo e nas listas da plataforma; cada etapa da ativação na WABA
+  // também publica `pedido.atualizado` (spec 006 do app, RF21).
+  'pedido.atualizado': [
+    '/v1/pedidos',
+    CAMINHO_CARTEIRA,
+    '/v1/plataforma/pedidos',
+    CAMINHO_ATIVACOES_WABA,
+  ],
+  // Saldo, extrato (`/v1/carteira/lancamentos`) e recargas, inclusive o detalhe aberto: o
+  // evento não diz qual recarga mudou (spec 004 do app, RF04 e ADR-007).
+  'carteira.atualizada': [CAMINHO_CARTEIRA, CAMINHO_RECARGAS],
   'notificacao.criada': [CAMINHO_NOTIFICACOES],
   // Perfil, status de membro ou dados da organização mudaram (spec 003 da API, RF08 e RF15).
   'organizacao.atualizada': [

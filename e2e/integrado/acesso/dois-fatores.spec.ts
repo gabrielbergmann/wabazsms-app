@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { simularTurnstile } from '../../apoio/turnstile';
-import { criarContaDeTeste } from '../apoio/conta';
+import { criarContaDeTeste, entrarPelaTela } from '../apoio/conta';
 import { gerarTotp } from '../apoio/totp';
 
 test('ativa a 2FA com TOTP, guarda os códigos e entra com um código de recuperação', async ({
@@ -31,9 +31,7 @@ test('ativa a 2FA com TOTP, guarda os códigos e entra com um código de recuper
 
   await context.clearCookies();
   await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill(conta.email);
-  await page.getByLabel('Senha', { exact: false }).first().fill(conta.senha);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await entrarPelaTela(page, conta.email, conta.senha);
   await expect(page).toHaveURL(/\/entrar\/segundo-fator/);
   await page.getByRole('button', { name: 'Código de recuperação' }).click();
   await page.getByLabel('Código de recuperação').fill(codigo.toLowerCase());

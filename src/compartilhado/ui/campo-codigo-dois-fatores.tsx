@@ -1,4 +1,4 @@
-import type { UseFormReturn } from 'react-hook-form';
+import { useWatch, type UseFormReturn } from 'react-hook-form';
 import {
   atributosCampoCodigo,
   OPCOES_MODO_CODIGO,
@@ -16,14 +16,16 @@ export interface PropsCampoCodigoDoisFatores {
 /** Escolha entre código do aplicativo e de recuperação, e o campo do código (spec 002, RF22 e RF33). */
 export function CampoCodigoDoisFatores({ formulario }: PropsCampoCodigoDoisFatores) {
   const {
+    control,
     register,
-    watch,
     setValue,
     clearErrors,
     setFocus,
     formState: { errors },
   } = formulario;
-  const modo = watch('modo');
+  // `useWatch` em vez de `watch()`: o React Compiler memoriza o componente e o `watch()` não
+  // dispara nova renderização, então a troca de modo não aparecia na tela.
+  const modo = useWatch({ control, name: 'modo' });
   return (
     <>
       <Segmentado

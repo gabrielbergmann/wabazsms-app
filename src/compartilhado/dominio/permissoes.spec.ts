@@ -9,7 +9,8 @@ describe('permissões e perfis', () => {
     expect(temPermissao(['FINANCEIRO'], 'carteira')).toBe(true);
     expect(temPermissao(['FINANCEIRO'], 'comprarNumero')).toBe(false);
     expect(temPermissao(['FINANCEIRO'], 'verPedidos')).toBe(true);
-    expect(temPermissao(['OPERADOR'], 'integracoes')).toBe(false);
+    expect(temPermissao(['OPERADOR'], 'integracoes')).toBe(true);
+    expect(temPermissao(['FINANCEIRO'], 'integracoes')).toBe(false);
     expect(temPermissao(['SUPORTE'], 'plataforma')).toBe(true);
     expect(temPermissao(['ADMIN'], 'plataforma')).toBe(false);
     expect(temPermissao([], 'visaoGeral')).toBe(false);
