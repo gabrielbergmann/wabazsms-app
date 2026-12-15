@@ -1,28 +1,17 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, RefreshCw, RotateCcw, Unplug } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ArrowRight, RotateCcw, Unplug } from 'lucide-react';
 import { Link } from 'react-router';
-import {
-  getListarBmsMetaQueryKey,
-  useSincronizarBmMeta,
-} from '@/compartilhado/api/gerado/hooks/meta/meta';
 import type { BmMeta } from '@/compartilhado/api/gerado/modelos';
-import { invalidarRecurso } from '@/compartilhado/api/sse';
 import { Aviso } from '@/compartilhado/ui/aviso';
 import { Botao, classesBotao } from '@/compartilhado/ui/botao';
 import { Cartao } from '@/compartilhado/ui/cartao';
 import { ListaChaveValor } from '@/compartilhado/ui/lista-chave-valor';
 import { SeloStatus } from '@/compartilhado/ui/selo-status';
-import { exibirToast } from '@/compartilhado/ui/toast';
 import { formatarDataHora } from '@/compartilhado/utilitarios/datas';
 import { rotuloLimite, statusBm } from '../dominio/rotulos-meta';
+import { BotaoSincronizarBm } from './botao-sincronizar-bm';
 
 export const AVISO_REAUTORIZAR =
   'A Meta pediu uma nova autorização. Reautorize para voltar a ativar números nesta conta.';
-export const MENSAGEM_SINCRONIZACAO =
-  'Sincronização solicitada. Os dados são atualizados em instantes.';
-/** Espera local depois de pedir a sincronização (RF11, ADR-007). */
-export const ESPERA_SINCRONIZACAO_MS = 60_000;
 
 export function nomeDaBm(bm: Pick<BmMeta, 'nome' | 'metaBmId'>): string {
   return bm.nome ?? `BM ${bm.metaBmId}`;
@@ -45,35 +34,8 @@ export function CartaoBm({
   reautorizacao,
   aoDesconectar,
 }: PropsCartaoBm) {
-  const queryClient = useQueryClient();
-  const [aguardando, definirAguardando] = useState(false);
-  const sincronizacao = useSincronizarBmMeta();
   const exigeReautorizacao = bm.status === 'EXIGE_REAUTORIZACAO';
   const selo = statusBm[bm.status];
-
-  // Depois do 202, a ação volta em 60 s e a BM é lida de novo (ADR-007: sem consulta periódica).
-  useEffect(() => {
-    if (!aguardando) return;
-    const prazo = setTimeout(() => {
-      definirAguardando(false);
-      void invalidarRecurso(queryClient, getListarBmsMetaQueryKey()[0]);
-    }, ESPERA_SINCRONIZACAO_MS);
-    return () => {
-      clearTimeout(prazo);
-    };
-  }, [aguardando, queryClient]);
-
-  function sincronizar() {
-    sincronizacao.mutate(
-      { id: bm.id },
-      {
-        onSuccess: () => {
-          definirAguardando(true);
-          exibirToast({ tom: 'sucesso', titulo: MENSAGEM_SINCRONIZACAO });
-        },
-      },
-    );
-  }
 
   const nome = nomeDaBm(bm);
   const acoes = (
@@ -90,18 +52,7 @@ export function CartaoBm({
           Reautorizar
         </Botao>
       )}
-      {podeSincronizar && (
-        <Botao
-          tamanho="sm"
-          icone={<RefreshCw aria-hidden="true" size={14} />}
-          carregando={sincronizacao.isPending}
-          disabled={aguardando}
-          aria-label={`Sincronizar ${nome}`}
-          onClick={sincronizar}
-        >
-          Sincronizar
-        </Botao>
-      )}
+      {podeSincronizar && <BotaoSincronizarBm idBm={bm.id} nome={nome} tamanho="sm" />}
       {podeGerenciar && (
         <Botao
           tamanho="sm"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bmDeTeste } from '@/testes/meta';
+import { bmDeTeste, wabaDeTeste } from '@/testes/meta';
 import {
   avisosDaConexao,
   ehUrlDeLoginMeta,
@@ -34,7 +34,12 @@ describe('login da Meta (spec 006)', () => {
   it('(RF06) mensagens no singular e no plural', () => {
     expect(mensagemConectadas(1)).toBe('Conta Meta conectada.');
     expect(mensagemConectadas(3)).toBe('3 contas Meta conectadas.');
-    const conexao = { bm: bmDeTeste(), wabas: [], reautorizada: false, contasLidas: true };
+    const conexao = {
+      bm: bmDeTeste(),
+      wabas: [wabaDeTeste()],
+      reautorizada: false,
+      contasLidas: true,
+    };
     expect(avisosDaConexao({ conexoes: [conexao], contasIgnoradas: 0 })).toEqual([]);
     expect(avisosDaConexao({ conexoes: [conexao], contasIgnoradas: 1 })[0]).toContain(
       '1 conta do WhatsApp',
@@ -48,5 +53,19 @@ describe('login da Meta (spec 006)', () => {
     });
     expect(ignoradas).toContain('3 contas do WhatsApp');
     expect(semLeitura).toContain('Loja Exemplo BM, BM 9');
+  });
+
+  it('(RF14b) avisa as BMs lidas que não têm conta do WhatsApp', () => {
+    const conexao = { bm: bmDeTeste(), wabas: [], reautorizada: false, contasLidas: true };
+    const avisos = avisosDaConexao({
+      conexoes: [
+        conexao,
+        { ...conexao, bm: bmDeTeste({ nome: null, metaBmId: '9' }) },
+        { ...conexao, bm: bmDeTeste({ nome: 'Com conta' }), wabas: [wabaDeTeste()] },
+      ],
+      contasIgnoradas: 0,
+    });
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain('encontrada em: Loja Exemplo BM, BM 9.');
   });
 });

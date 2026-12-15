@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getObterSessaoAtualQueryKey } from '@/compartilhado/api/gerado/hooks/sessoes/sessoes';
 import type { BmMetaDetalhe } from '@/compartilhado/api/gerado/modelos';
 import {
@@ -14,6 +15,7 @@ import {
 import { criarClienteTeste, renderizar, sessaoDeTeste } from '@/testes/renderizar';
 import { servidor, URL_API } from '@/testes/servidor-msw';
 import { TEXTO_META_DESATIVADA } from '../componentes/aviso-meta-desativada';
+import { URL_META_BUSINESS } from '../componentes/bm-sem-wabas';
 import { AVISO_REAUTORIZAR } from '../componentes/cartao-bm';
 import { PaginaDetalheBm } from './pagina-detalhe-bm';
 
@@ -91,10 +93,44 @@ describe('PaginaDetalheBm (RF14, RF15)', () => {
     expect(screen.getByText('Ainda não sincronizada')).toBeInTheDocument();
   });
 
-  it('sem WABAs mostra o vazio', async () => {
+  it('(RF14b) sem WABAs mostra como criar a conta na Meta e sincroniza', async () => {
     simular(bmDetalheDeTeste({}, []));
+    const sincronizadas: string[] = [];
+    servidor.use(
+      http.post(`${URL_API}/v1/meta/bms/:id/sincronizar`, ({ params }) => {
+        sincronizadas.push(String(params.id));
+        return HttpResponse.json(
+          { sincronizacaoSolicitadaEm: '2026-12-15T15:00:00.000Z' },
+          { status: 202 },
+        );
+      }),
+    );
     montar();
     expect(await screen.findByText('Sem contas de WhatsApp nesta BM')).toBeInTheDocument();
+    const criar = screen.getByRole('link', { name: 'Criar conta na Meta' });
+    expect(criar).toHaveAttribute('href', URL_META_BUSINESS);
+    expect(criar).toHaveAttribute('target', '_blank');
+    expect(criar).toHaveAttribute('rel', 'noopener noreferrer');
+    const passos = screen.getByRole('list', { name: 'Como criar a conta do WhatsApp' });
+    expect(within(passos).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(passos).getByRole('link', { name: 'Contas Meta' })).toHaveAttribute(
+      'href',
+      '/integracoes/contas-meta',
+    );
+
+    const sincronizar = screen.getByRole('button', { name: 'Sincronizar Loja Exemplo BM' });
+    await userEvent.click(sincronizar);
+    await vi.waitFor(() => {
+      expect(sincronizadas).toEqual([ID_BM]);
+      expect(sincronizar).toBeDisabled();
+    });
+  });
+
+  it('(RF14b) com WABAs não mostra a criação', async () => {
+    simular();
+    montar();
+    expect(await screen.findByRole('heading', { name: 'Atendimento' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Criar conta na Meta' })).not.toBeInTheDocument();
   });
 
   it('WABA indisponível mostra o motivo', async () => {

@@ -161,6 +161,11 @@ BMs, WABAs e números
   nome, qualidade, status, saúde, limite e sincronizado em; SE a BM não existir (404
   `META_BM_NAO_ENCONTRADA`), ENTÃO DEVE exibir `EstadoVazio` "Conta Meta não encontrada" com
   volta à lista. _(evento/indesejado)_
+- **RF14b** (HU02) — SE a BM não tiver WABA, ENTÃO o detalhe DEVE exibir "Sem contas de WhatsApp
+  nesta BM" com o link "Criar conta na Meta" (`https://business.facebook.com/`, em nova aba), os
+  passos da criação, "Sincronizar" (RF11) e a orientação de conectar de novo se a conta nova não
+  aparecer; e, na volta do login, "Contas Meta" DEVE avisar quais BMs não têm WABA. Nenhum passo
+  DEVE pedir a compra de um número. _(indesejado)_
 - **RF14a** (HU02) — SE a saúde da WABA for `BLOCKED`, ENTÃO o detalhe da BM DEVE exibir um `Aviso`
   de alerta dizendo que, segundo a Meta, a conta não consegue enviar mensagens agora, com cada
   item de `motivosSaude` (descrição e solução, no idioma da Meta) ou, sem itens, a orientação de
@@ -496,6 +501,18 @@ a `/pedidos/:idPedido` do pedido da ativação.
   lista completa de códigos não é pública).
 - **Consequências:** o motivo aparece no idioma em que a Meta responder, em geral inglês.
 
+### ADR-013 — Criar WABA é na Meta, por link com passos (atende: RF14b)
+- **Contexto:** o cliente conecta a BM e só depois decide sobre WABA e número. A Meta não documenta
+  criação de WABA por API, e o Embedded Signup termina sempre com um número verificado.
+- **Decisão:** link para o Meta Business Suite com o caminho no menu; a conta criada entra pela
+  sincronização (RF07a da spec 007 da API).
+- **Motivo:** é o caminho que a
+  [Meta documenta](https://developers.facebook.com/documentation/business-messaging/whatsapp/whatsapp-business-accounts).
+  Descartados: abrir o Embedded Signup e montar um link direto à tela de contas (endereço não
+  documentado).
+- **Consequências:** o cliente sai do app para criar a conta. A documentação não diz se a Meta pede
+  um número nessa tela.
+
 ## Riscos e trade-offs
 
 - Integração nunca testada com o app real da Meta no ambiente local → comportamento com a Meta
@@ -528,6 +545,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 - [x] (RF13) Com duas BMs e três WABAs, a Gestão de BMs DEVE exibir três linhas e `?bm=` DEVE filtrar para as WABAs daquela BM. _(Vitest com MSW)_
 - [x] (RF14) O detalhe da BM DEVE listar os números de cada WABA; SE a BM não existir, DEVE exibir "Conta Meta não encontrada". _(Vitest com MSW)_
 - [x] (RF14a) Uma WABA `BLOCKED` DEVE mostrar "Sem envio de mensagens" e a descrição e a solução da Meta; sem motivos, a orientação do Gerenciador do WhatsApp. _(Vitest com MSW)_
+- [x] (RF14b) Uma BM sem WABA DEVE mostrar o link "Criar conta na Meta", os passos e "Sincronizar"; a volta do login com BM sem WABA DEVE avisar o nome dela. _(Vitest com MSW)_
 - [x] (RF17a) QUANDO uma WABA `BLOCKED` for escolhida na compra, o aviso DEVE aparecer e a compra DEVE ser enviada com ela. _(Vitest com MSW)_
 - [x] (RF15) Qualidade `GREEN` DEVE aparecer como "Alta" e um valor fora do mapa como "Desconhecida". _(Vitest)_
 - [x] (RF16) Para Financeiro ou com `habilitado: false`, o cartão "Ativar numa WABA" NÃO DEVE aparecer em `/pedidos/novo`. _(Vitest)_

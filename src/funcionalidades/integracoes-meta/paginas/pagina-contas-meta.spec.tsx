@@ -27,10 +27,10 @@ import {
 } from '@/testes/renderizar';
 import { servidor, URL_API } from '@/testes/servidor-msw';
 import {
-  AVISO_REAUTORIZAR,
   ESPERA_SINCRONIZACAO_MS,
   MENSAGEM_SINCRONIZACAO,
-} from '../componentes/cartao-bm';
+} from '../componentes/botao-sincronizar-bm';
+import { AVISO_REAUTORIZAR } from '../componentes/cartao-bm';
 import { TEXTO_META_DESATIVADA } from '../componentes/aviso-meta-desativada';
 import { MENSAGEM_NAO_CONCLUIDA } from '../hooks/use-conexao-meta';
 import {

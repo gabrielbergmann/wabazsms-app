@@ -20,7 +20,7 @@ export function mensagemConectadas(total: number): string {
   return total === 1 ? 'Conta Meta conectada.' : `${String(total)} contas Meta conectadas.`;
 }
 
-/** O que ficou de fora da conexão e como incluir (RF06). */
+/** O que ficou de fora da conexão e como incluir (RF06, RF14b). */
 export function avisosDaConexao({ conexoes, contasIgnoradas }: ConexaoMeta): string[] {
   const avisos: string[] = [];
   if (contasIgnoradas === 1) {
@@ -37,6 +37,13 @@ export function avisosDaConexao({ conexoes, contasIgnoradas }: ConexaoMeta): str
     const nomes = semLeitura.map(({ bm }) => bm.nome ?? `BM ${bm.metaBmId}`).join(', ');
     avisos.push(
       `A Meta não deixou ler as contas do WhatsApp de: ${nomes}. Confira se você é administrador nessa BM e conecte de novo.`,
+    );
+  }
+  const semContas = conexoes.filter(({ contasLidas, wabas }) => contasLidas && wabas.length === 0);
+  if (semContas.length > 0) {
+    const nomes = semContas.map(({ bm }) => bm.nome ?? `BM ${bm.metaBmId}`).join(', ');
+    avisos.push(
+      `Nenhuma conta do WhatsApp encontrada em: ${nomes}. Abra "Ver WABAs e números" para criar uma.`,
     );
   }
   return avisos;

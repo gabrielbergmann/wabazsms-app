@@ -5,6 +5,7 @@ import {
   useObterBmMeta,
   useObterConfiguracaoMeta,
 } from '@/compartilhado/api/gerado/hooks/meta/meta';
+import { usePermissao } from '@/compartilhado/hooks/use-permissao';
 import { useDefinirTituloRota } from '@/compartilhado/hooks/use-titulo-rota';
 import { Aviso } from '@/compartilhado/ui/aviso';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
@@ -17,6 +18,7 @@ import { ListaChaveValor } from '@/compartilhado/ui/lista-chave-valor';
 import { SeloStatus } from '@/compartilhado/ui/selo-status';
 import { formatarDataHora } from '@/compartilhado/utilitarios/datas';
 import { AvisoMetaDesativada } from '../componentes/aviso-meta-desativada';
+import { BmSemWabas } from '../componentes/bm-sem-wabas';
 import { AVISO_REAUTORIZAR, nomeDaBm } from '../componentes/cartao-bm';
 import { TabelaNumerosWaba } from '../componentes/tabela-numeros-waba';
 import { rotuloLimite, statusBm } from '../dominio/rotulos-meta';
@@ -33,9 +35,10 @@ const linkVoltar = (
   </Link>
 );
 
-/** `/integracoes/bms/:idBm` (RF14): dados da BM e, por WABA, os números; só leitura. */
+/** `/integracoes/bms/:idBm` (RF14, RF14b): dados da BM e, por WABA, os números; sem WABA, como criar. */
 export function PaginaDetalheBm() {
   const { idBm = '' } = useParams();
+  const { podeNaApi } = usePermissao();
   const configuracao = useObterConfiguracaoMeta({ query: { meta: { erroTratadoNaTela: true } } });
   const habilitado = configuracao.data?.habilitado === true;
   const consulta = useObterBmMeta(idBm, {
@@ -122,9 +125,7 @@ export function PaginaDetalheBm() {
           />
         </Cartao>
         {bm.wabas.length === 0 ? (
-          <Cartao>
-            <EstadoVazio titulo="Sem contas de WhatsApp nesta BM" />
-          </Cartao>
+          <BmSemWabas bm={bm} podeSincronizar={podeNaApi('meta:ler')} />
         ) : (
           bm.wabas.map((waba) => <TabelaNumerosWaba key={waba.id} waba={waba} />)
         )}

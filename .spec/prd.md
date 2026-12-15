@@ -602,6 +602,11 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Justificativa:** o valor fala de envio de mensagens, não de banimento, e o cliente vê o que resolver.
 - **Origem:** spec `006-meta-waba` (ADR-012).
 
+### ADR-113 — Criar WABA é na Meta, por link com passos
+- **Decisão:** a BM sem WABA mostra um link para o Meta Business Suite, os passos da criação e "Sincronizar"; o app não abre o Embedded Signup.
+- **Justificativa:** a Meta não documenta criação de WABA por API, e o Embedded Signup exige um número.
+- **Origem:** spec `006-meta-waba` (ADR-013).
+
 ## Questões em aberto
 
 - As listadas no PRD do produto.
