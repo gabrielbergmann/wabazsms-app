@@ -35,7 +35,9 @@
   --cor-info-suave: #ecf1fc;
   --cor-info-borda: #cfdcf7;
   --cor-info-texto: #1f43a0;
-  --cor-logo: #111;
+  --cor-logo: var(--cor-destaque);
+  --cor-logo-chip: #c8a04a;
+  --cor-logo-chip-linha: #8c6a1f;
   --cor-avatar-escuro: #1f1f1d;
   --cor-sobreposicao: #17171661;
   --cor-sobreposicao-menu: #17171659;

@@ -61,6 +61,8 @@
   --color-info-borda: var(--cor-info-borda);
   --color-info-texto: var(--cor-info-texto);
   --color-logo: var(--cor-logo);
+  --color-logo-chip: var(--cor-logo-chip);
+  --color-logo-chip-linha: var(--cor-logo-chip-linha);
   --color-avatar-escuro: var(--cor-avatar-escuro);
   --color-sobreposicao: var(--cor-sobreposicao);
   --color-sobreposicao-menu: var(--cor-sobreposicao-menu);
