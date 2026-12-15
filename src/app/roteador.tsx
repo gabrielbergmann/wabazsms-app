@@ -9,6 +9,7 @@ import {
 } from '@/funcionalidades/acesso/rotas';
 import { rotasCarteira } from '@/funcionalidades/carteira/rotas';
 import { rotasConta } from '@/funcionalidades/conta/rotas';
+import { rotasExtensao } from '@/funcionalidades/extensao/rotas';
 import { rotasIntegracoesMeta } from '@/funcionalidades/integracoes-meta/rotas';
 import { rotasLandings } from '@/funcionalidades/landings/rotas';
 import { rotasNotificacoes } from '@/funcionalidades/notificacoes/rotas';
@@ -65,6 +66,10 @@ export function criarRotas(queryClient: QueryClient): RouteObject[] {
             ...rotasAcessoPublicas,
             { middleware: [exigirSessaoSemToken(queryClient)], children: rotasConfirmacaoEmail },
             { middleware: [exigirSessao(queryClient)], children: rotasAcessoComSessao },
+            {
+              middleware: [exigirSessao(queryClient), exigirCadastroCompleto],
+              children: protegerRotas(rotasExtensao),
+            },
           ],
         },
         {

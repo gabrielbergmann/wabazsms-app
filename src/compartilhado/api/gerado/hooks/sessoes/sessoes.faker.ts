@@ -188,6 +188,7 @@ export const getListarSessoesResponseMock = (
 ): ListaSessoes => ({
   itens: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.string.uuid(),
+    tipo: faker.helpers.arrayElement(['APP', 'EXTENSAO'] as const),
     criadaEm: faker.date.past().toISOString().slice(0, 19) + 'Z',
     ultimoUsoEm: faker.date.past().toISOString().slice(0, 19) + 'Z',
     expiraEm: faker.date.past().toISOString().slice(0, 19) + 'Z',

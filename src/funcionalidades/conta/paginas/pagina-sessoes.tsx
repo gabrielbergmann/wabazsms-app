@@ -27,6 +27,18 @@ export function ordenarSessoes(sessoes: readonly SessaoResumo[]): SessaoResumo[]
   return [...sessoes].sort((a, b) => b.ultimoUsoEm.localeCompare(a.ultimoUsoEm));
 }
 
+/** Navegador e sistema; a sessão da extensão vem identificada (RF09 da spec 010). */
+export function descreverSessao(sessao: SessaoResumo): string {
+  const dispositivo = descreverAgente(sessao.agenteUsuario);
+  return sessao.tipo === 'EXTENSAO' ? `Extensão do navegador, ${dispositivo}` : dispositivo;
+}
+
+function descreverEncerramento(sessao: SessaoResumo): string {
+  return sessao.tipo === 'EXTENSAO'
+    ? 'A extensão vai parar de receber códigos neste navegador.'
+    : `${descreverAgente(sessao.agenteUsuario)}, IP ${sessao.ip}, vai precisar entrar de novo.`;
+}
+
 /** Aba "Sessões" (RF35, RF36). */
 export function PaginaSessoes() {
   const queryClient = useQueryClient();
@@ -93,6 +105,7 @@ export function PaginaSessoes() {
       celula: (sessao) => (
         <span className="flex flex-wrap items-center gap-2" title={sessao.agenteUsuario}>
           <span className="font-medium">{descreverAgente(sessao.agenteUsuario)}</span>
+          {sessao.tipo === 'EXTENSAO' && <SeloStatus tom="info">Extensão do navegador</SeloStatus>}
           {sessao.atual && (
             <SeloStatus tom="sucesso" ponto>
               Esta sessão
@@ -128,7 +141,7 @@ export function PaginaSessoes() {
           <Botao
             tamanho="sm"
             variante="perigo"
-            aria-label={`Encerrar sessão de ${descreverAgente(sessao.agenteUsuario)}`}
+            aria-label={`Encerrar sessão de ${descreverSessao(sessao)}`}
             onClick={() => {
               definirParaEncerrar(sessao);
             }}
@@ -181,11 +194,7 @@ export function PaginaSessoes() {
           if (!aberto) definirParaEncerrar(null);
         }}
         titulo="Encerrar sessão"
-        descricao={
-          paraEncerrar === null
-            ? undefined
-            : `${descreverAgente(paraEncerrar.agenteUsuario)}, IP ${paraEncerrar.ip}, vai precisar entrar de novo.`
-        }
+        descricao={paraEncerrar === null ? undefined : descreverEncerramento(paraEncerrar)}
         rotuloConfirmar="Encerrar"
         variante="perigo"
         carregando={encerrar.isPending}

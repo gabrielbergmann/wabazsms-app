@@ -14,7 +14,7 @@ import { EstadoVazio } from '@/compartilhado/ui/estado-vazio';
 import { exibirToast } from '@/compartilhado/ui/toast';
 import { aplicarErrosDosCampos } from '@/compartilhado/utilitarios/mensagens-formulario';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
-import { CabecalhoAcesso } from '../componentes/cabecalho-acesso';
+import { CabecalhoAcesso } from '@/compartilhado/ui/cabecalho-acesso';
 import {
   esquemaRedefinirSenha,
   mensagensAcesso,

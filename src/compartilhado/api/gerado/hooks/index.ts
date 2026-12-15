@@ -4,6 +4,7 @@ export * from './carteira/carteira';
 export * from './conta/conta';
 export * from './convites/convites';
 export * from './eventos/eventos';
+export * from './extensao/extensao';
 export * from './integracoes/integracoes';
 export * from './landings/landings';
 export * from './membros/membros';

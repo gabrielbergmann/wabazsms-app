@@ -4,6 +4,7 @@ export * from './carteira/carteira.zod';
 export * from './conta/conta.zod';
 export * from './convites/convites.zod';
 export * from './eventos/eventos.zod';
+export * from './extensao/extensao.zod';
 export * from './integracoes/integracoes.zod';
 export * from './landings/landings.zod';
 export * from './membros/membros.zod';

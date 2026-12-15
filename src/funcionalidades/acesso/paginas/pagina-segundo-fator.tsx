@@ -14,7 +14,7 @@ import { Botao } from '@/compartilhado/ui/botao';
 import { exibirToast } from '@/compartilhado/ui/toast';
 import { caminhoSeguro } from '@/compartilhado/utilitarios/caminho-seguro';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
-import { CabecalhoAcesso } from '../componentes/cabecalho-acesso';
+import { CabecalhoAcesso } from '@/compartilhado/ui/cabecalho-acesso';
 import { CampoCodigoDoisFatores } from '@/compartilhado/ui/campo-codigo-dois-fatores';
 import { comVoltar } from '../dominio/voltar';
 

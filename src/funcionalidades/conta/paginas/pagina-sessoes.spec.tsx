@@ -14,6 +14,7 @@ const FIREFOX_LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 
 function sessao(alteracoes: Partial<SessaoResumo>): SessaoResumo {
   return {
     id: 's1',
+    tipo: 'APP',
     criadaEm: '2026-12-01T12:00:00.000Z',
     ultimoUsoEm: '2026-12-03T12:00:00.000Z',
     expiraEm: '2026-12-31T12:00:00.000Z',
@@ -77,6 +78,24 @@ describe('PaginaSessoes (RF35, RF36)', () => {
     await vi.waitFor(() => {
       expect(chamadas.encerradas).toEqual(['antiga']);
       expect(chamadas.listas).toBe(2);
+    });
+  });
+
+  it('identifica a sessão da extensão e explica o que encerrar faz (RF09 da spec 010)', async () => {
+    const chamadas = simular([...LISTA, sessao({ id: 'extensao', tipo: 'EXTENSAO' })]);
+    const { usuario } = renderizar(<PaginaSessoes />, { caminho: '/conta/sessoes' });
+    const selo = await screen.findByText('Extensão do navegador');
+    expect(selo.closest('tr')).toHaveTextContent('Chrome no macOS');
+    await usuario.click(
+      screen.getByRole('button', {
+        name: 'Encerrar sessão de Extensão do navegador, Chrome no macOS',
+      }),
+    );
+    const dialogo = await screen.findByRole('dialog', { name: 'Encerrar sessão' });
+    expect(dialogo).toHaveTextContent('A extensão vai parar de receber códigos neste navegador.');
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Encerrar' }));
+    await vi.waitFor(() => {
+      expect(chamadas.encerradas).toEqual(['extensao']);
     });
   });
 

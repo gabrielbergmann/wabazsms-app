@@ -14,7 +14,7 @@ import { SeloStatus } from '@/compartilhado/ui/selo-status';
 import { exibirToast } from '@/compartilhado/ui/toast';
 import { formatarDataHora } from '@/compartilhado/utilitarios/datas';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
-import { CabecalhoAcesso } from '../componentes/cabecalho-acesso';
+import { CabecalhoAcesso } from '@/compartilhado/ui/cabecalho-acesso';
 import { opcoesConsultaConvite } from '../hooks/opcoes-consulta-convite';
 import { useSairParaEntrada } from '../hooks/use-sair-para-entrada';
 

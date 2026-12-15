@@ -11,7 +11,7 @@ import { Carregando } from '@/compartilhado/ui/carregando';
 import { EstadoVazio } from '@/compartilhado/ui/estado-vazio';
 import { exibirToast } from '@/compartilhado/ui/toast';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
-import { CabecalhoAcesso } from '../componentes/cabecalho-acesso';
+import { CabecalhoAcesso } from '@/compartilhado/ui/cabecalho-acesso';
 import { useReenviarConfirmacao } from '../hooks/use-reenviar-confirmacao';
 import { useSairParaEntrada } from '../hooks/use-sair-para-entrada';
 

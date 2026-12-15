@@ -169,6 +169,46 @@ describe('roteador e casca do app', () => {
     expect(roteador.state.location.search).toBe('?voltar=%2Fpedidos');
   });
 
+  describe('/extensao/conectar (RF01 da spec 010)', () => {
+    const ID = 'abcdefghijklmnopabcdefghijklmnop';
+    const DESAFIO = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+    const CAMINHO = `/extensao/conectar?extensao=${ID}&desafio=${DESAFIO}&estado=${'e'.repeat(22)}`;
+
+    it('sem sessão leva à entrada guardando os três parâmetros', async () => {
+      const { roteador } = montar(CAMINHO, 401);
+      await screen.findByRole('heading', { level: 1, name: 'Entrar' });
+      expect(new URLSearchParams(roteador.state.location.search).get('voltar')).toBe(CAMINHO);
+    });
+
+    it.each(['ADMIN', 'OPERADOR', 'FINANCEIRO'] as const)(
+      '%s abre a tela, sem o menu do app',
+      async (perfil) => {
+        montar(CAMINHO, comPerfil(perfil));
+        expect(await screen.findByRole('button', { name: 'Autorizar' })).toBeInTheDocument();
+        expect(screen.queryByRole('navigation')).toBeNull();
+      },
+    );
+
+    it('quem não pode ler pedidos não vê a tela', async () => {
+      const { roteador } = montar(CAMINHO, sessaoPlataforma());
+      await vi.waitFor(() => {
+        expect(roteador.state.location.pathname).not.toBe('/extensao/conectar');
+      });
+      expect(screen.queryByRole('button', { name: 'Autorizar' })).toBeNull();
+    });
+
+    it('cadastro incompleto vai para as telas de acesso', async () => {
+      const completa = sessaoDeTeste();
+      const { roteador } = montar(CAMINHO, {
+        ...completa,
+        usuario: { ...completa.usuario, cadastroCompleto: false },
+      });
+      await vi.waitFor(() => {
+        expect(roteador.state.location.pathname).toBe('/completar-cadastro');
+      });
+    });
+  });
+
   it('Admin vê o menu da organização, o saldo e os atalhos do cabeçalho', async () => {
     montar('/');
     expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeInTheDocument();

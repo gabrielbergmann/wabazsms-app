@@ -582,6 +582,16 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Justificativa:** o contrato publicado vale sobre o texto da spec.
 - **Origem:** spec `007-landings` (ADR-011).
 
+### ADR-109 — Autorização da extensão sempre com um clique
+- **Decisão:** abrir `/extensao/conectar` nunca autoriza sozinho, mesmo que o cliente já tenha autorizado antes; o foco começa no título, não no botão.
+- **Justificativa:** qualquer site consegue abrir a página no navegador do cliente; o clique prova a intenção e mostra a organização certa.
+- **Origem:** spec `010-conectar-extensao` (ADR-001).
+
+### ADR-110 — O app confere o endereço de retorno da extensão
+- **Decisão:** só navega para `https://<id da extensão que pediu>.chromiumapp.org`, sem usuário, senha ou porta, mesmo vindo da API.
+- **Justificativa:** segunda barreira contra redirecionamento aberto, porque o endereço leva um código.
+- **Origem:** spec `010-conectar-extensao` (ADR-002).
+
 ## Questões em aberto
 
 - As listadas no PRD do produto.

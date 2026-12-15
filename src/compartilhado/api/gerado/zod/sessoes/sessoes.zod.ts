@@ -291,6 +291,7 @@ export const ListarSessoesResponse = zod.object({
   itens: zod.array(
     zod.object({
       id: zod.uuid().regex(listarSessoesResponseItensItemIdRegExp),
+      tipo: zod.enum(['APP', 'EXTENSAO']),
       criadaEm: zod.iso
         .datetime({ offset: true })
         .regex(listarSessoesResponseItensItemCriadaEmRegExp),

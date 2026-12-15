@@ -18,7 +18,7 @@ import { Esqueleto } from '@/compartilhado/ui/esqueleto';
 import { aplicarErrosDosCampos } from '@/compartilhado/utilitarios/mensagens-formulario';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
 import { BotaoGoogle } from '../componentes/botao-google';
-import { CabecalhoAcesso } from '../componentes/cabecalho-acesso';
+import { CabecalhoAcesso } from '@/compartilhado/ui/cabecalho-acesso';
 import { Turnstile } from '../componentes/turnstile';
 import { comVoltar } from '../dominio/voltar';
 import {

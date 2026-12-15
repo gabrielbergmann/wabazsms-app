@@ -14,7 +14,7 @@ import { caminhoSeguro } from '@/compartilhado/utilitarios/caminho-seguro';
 import { aplicarErrosDosCampos } from '@/compartilhado/utilitarios/mensagens-formulario';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
 import { BotaoGoogle } from '../componentes/botao-google';
-import { CabecalhoAcesso } from '../componentes/cabecalho-acesso';
+import { CabecalhoAcesso } from '@/compartilhado/ui/cabecalho-acesso';
 import { Turnstile } from '../componentes/turnstile';
 import { mensagemErroGoogle } from '../dominio/erros-google';
 import { comVoltar } from '../dominio/voltar';

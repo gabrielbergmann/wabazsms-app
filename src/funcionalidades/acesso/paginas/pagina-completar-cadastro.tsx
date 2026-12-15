@@ -12,7 +12,7 @@ import { CampoFormulario } from '@/compartilhado/ui/campo-formulario';
 import { EntradaDocumento } from '@/compartilhado/ui/entrada-documento';
 import { aplicarErrosDosCampos } from '@/compartilhado/utilitarios/mensagens-formulario';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
-import { CabecalhoAcesso } from '../componentes/cabecalho-acesso';
+import { CabecalhoAcesso } from '@/compartilhado/ui/cabecalho-acesso';
 import {
   esquemaCompletarCadastro,
   mensagensAcesso,
