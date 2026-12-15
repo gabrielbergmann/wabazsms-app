@@ -25,7 +25,7 @@ describe('rótulos da Meta (RF15)', () => {
   it('saúde, status do número e do nome nunca viram sucesso quando desconhecidos', () => {
     expect(seloSaude('AVAILABLE').rotulo).toBe('Disponível');
     expect(seloSaude('LIMITED').tom).toBe('alerta');
-    expect(seloSaude('BLOCKED')).toEqual({ rotulo: 'Bloqueada', tom: 'erro' });
+    expect(seloSaude('BLOCKED')).toEqual({ rotulo: 'Sem envio de mensagens', tom: 'erro' });
     expect(seloSaude('OUTRO').tom).toBe('neutro');
     expect(seloSaude('')).toEqual({ rotulo: 'Desconhecida', tom: 'neutro' });
     expect(seloStatusNumero('CONNECTED')).toEqual({ rotulo: 'Conectado', tom: 'sucesso' });

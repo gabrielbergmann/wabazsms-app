@@ -123,7 +123,7 @@ export function PaginaDetalheBm() {
         </Cartao>
         {bm.wabas.length === 0 ? (
           <Cartao>
-            <EstadoVazio titulo="Nenhuma WABA nesta conta" />
+            <EstadoVazio titulo="Sem contas de WhatsApp nesta BM" />
           </Cartao>
         ) : (
           bm.wabas.map((waba) => <TabelaNumerosWaba key={waba.id} waba={waba} />)

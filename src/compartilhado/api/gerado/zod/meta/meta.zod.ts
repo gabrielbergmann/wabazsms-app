@@ -8,101 +8,130 @@
 import * as zod from 'zod';
 
 /**
- * @summary Ids públicos do app da Meta para o Embedded Signup
+ * @summary Diz se a integração com a Meta está ativa
  */
 export const ObterConfiguracaoMetaResponse = zod.object({
   habilitado: zod.boolean(),
-  appId: zod.string().nullable(),
-  configId: zod.string().nullable(),
-  graphVersao: zod.string().nullable(),
-  embeddedSignupVersao: zod.string().nullable(),
 });
 
 /**
- * @summary Conecta ou reconecta a BM com o código do Embedded Signup
+ * @summary Começa o login da Meta e devolve a URL para abrir
  */
-export const conectarBmMetaBodyCodigoMin = 1;
-export const conectarBmMetaBodyCodigoMax = 2048;
-
-export const conectarBmMetaBodyMetaBmIdRegExp = new RegExp('^\\d{1,32}$');
-export const conectarBmMetaBodyMetaWabaIdRegExp = new RegExp('^\\d{1,32}$');
-export const conectarBmMetaBodyMetaNumeroTelefoneIdRegExp = new RegExp('^\\d{1,32}$');
-
-export const ConectarBmMetaBody = zod.object({
-  codigo: zod.string().min(conectarBmMetaBodyCodigoMin).max(conectarBmMetaBodyCodigoMax),
-  metaBmId: zod.string().regex(conectarBmMetaBodyMetaBmIdRegExp),
-  metaWabaId: zod.string().regex(conectarBmMetaBodyMetaWabaIdRegExp),
-  metaNumeroTelefoneId: zod.string().regex(conectarBmMetaBodyMetaNumeroTelefoneIdRegExp).optional(),
+export const IniciarConexaoMetaResponse = zod.object({
+  url: zod.url(),
 });
 
-export const conectarBmMetaResponseBmIdRegExp = new RegExp(
-  '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
-);
-export const conectarBmMetaResponseBmMaxNumerosMin = -9007199254740991;
-export const conectarBmMetaResponseBmMaxNumerosMax = 9007199254740991;
+/**
+ * @summary Conecta ou reconecta as BMs marcadas no login da Meta
+ */
+export const conectarBmsMetaBodyCodigoMin = 1;
+export const conectarBmsMetaBodyCodigoMax = 4096;
 
-export const conectarBmMetaResponseBmConectadaEmRegExp = new RegExp(
-  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
-);
-export const conectarBmMetaResponseBmUltimaSincronizacaoEmRegExp = new RegExp(
-  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
-);
-export const conectarBmMetaResponseWabaIdRegExp = new RegExp(
-  '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
-);
-export const conectarBmMetaResponseWabaBmIdRegExp = new RegExp(
-  '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
-);
-export const conectarBmMetaResponseWabaUltimoAlertaEmRegExp = new RegExp(
-  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
-);
-export const conectarBmMetaResponseWabaSincronizadaEmRegExp = new RegExp(
-  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
-);
+export const conectarBmsMetaBodyEstadoMin = 1;
+export const conectarBmsMetaBodyEstadoMax = 128;
 
-export const ConectarBmMetaResponse = zod.object({
-  bm: zod.object({
-    id: zod.uuid().regex(conectarBmMetaResponseBmIdRegExp),
-    metaBmId: zod.string(),
-    nome: zod.string().nullable(),
-    status: zod.enum(['CONECTADA', 'EXIGE_REAUTORIZACAO']),
-    limiteMensagens: zod.string().nullable(),
-    maxNumeros: zod
-      .int()
-      .min(conectarBmMetaResponseBmMaxNumerosMin)
-      .max(conectarBmMetaResponseBmMaxNumerosMax)
-      .nullable(),
-    motivoReautorizacao: zod.string().nullable(),
-    conectadaEm: zod.iso
-      .datetime({ offset: true })
-      .regex(conectarBmMetaResponseBmConectadaEmRegExp),
-    ultimaSincronizacaoEm: zod.iso
-      .datetime({ offset: true })
-      .regex(conectarBmMetaResponseBmUltimaSincronizacaoEmRegExp)
-      .nullable(),
-    erroSincronizacao: zod.string().nullable(),
-  }),
-  waba: zod.object({
-    id: zod.uuid().regex(conectarBmMetaResponseWabaIdRegExp),
-    bmId: zod.uuid().regex(conectarBmMetaResponseWabaBmIdRegExp),
-    metaWabaId: zod.string(),
-    nome: zod.string().nullable(),
-    saude: zod.string().nullable(),
-    situacaoConta: zod.enum(['NORMAL', 'RESTRITA', 'BANIMENTO_AGENDADO', 'BANIDA']),
-    limiteMensagens: zod.string().nullable(),
-    ultimoAlertaTipo: zod.string().nullable(),
-    ultimoAlertaEm: zod.iso
-      .datetime({ offset: true })
-      .regex(conectarBmMetaResponseWabaUltimoAlertaEmRegExp)
-      .nullable(),
-    sincronizadaEm: zod.iso
-      .datetime({ offset: true })
-      .regex(conectarBmMetaResponseWabaSincronizadaEmRegExp)
-      .nullable(),
-    disponivelParaAtivacao: zod.boolean(),
-    motivoIndisponivel: zod.string().nullable(),
-  }),
-  reautorizada: zod.boolean(),
+export const ConectarBmsMetaBody = zod.object({
+  codigo: zod.string().min(conectarBmsMetaBodyCodigoMin).max(conectarBmsMetaBodyCodigoMax),
+  estado: zod.string().min(conectarBmsMetaBodyEstadoMin).max(conectarBmsMetaBodyEstadoMax),
+});
+
+export const conectarBmsMetaResponseConexoesItemBmIdRegExp = new RegExp(
+  '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
+);
+export const conectarBmsMetaResponseConexoesItemBmMaxNumerosMin = -9007199254740991;
+export const conectarBmsMetaResponseConexoesItemBmMaxNumerosMax = 9007199254740991;
+
+export const conectarBmsMetaResponseConexoesItemBmConectadaEmRegExp = new RegExp(
+  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
+);
+export const conectarBmsMetaResponseConexoesItemBmUltimaSincronizacaoEmRegExp = new RegExp(
+  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
+);
+export const conectarBmsMetaResponseConexoesItemWabasItemIdRegExp = new RegExp(
+  '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
+);
+export const conectarBmsMetaResponseConexoesItemWabasItemBmIdRegExp = new RegExp(
+  '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
+);
+export const conectarBmsMetaResponseConexoesItemWabasItemMotivosSaudeItemCodigoMin =
+  -9007199254740991;
+export const conectarBmsMetaResponseConexoesItemWabasItemMotivosSaudeItemCodigoMax = 9007199254740991;
+
+export const conectarBmsMetaResponseConexoesItemWabasItemUltimoAlertaEmRegExp = new RegExp(
+  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
+);
+export const conectarBmsMetaResponseConexoesItemWabasItemSincronizadaEmRegExp = new RegExp(
+  '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
+);
+export const conectarBmsMetaResponseContasIgnoradasMin = -9007199254740991;
+export const conectarBmsMetaResponseContasIgnoradasMax = 9007199254740991;
+
+export const ConectarBmsMetaResponse = zod.object({
+  conexoes: zod.array(
+    zod.object({
+      bm: zod.object({
+        id: zod.uuid().regex(conectarBmsMetaResponseConexoesItemBmIdRegExp),
+        metaBmId: zod.string(),
+        nome: zod.string().nullable(),
+        status: zod.enum(['CONECTADA', 'EXIGE_REAUTORIZACAO']),
+        limiteMensagens: zod.string().nullable(),
+        maxNumeros: zod
+          .int()
+          .min(conectarBmsMetaResponseConexoesItemBmMaxNumerosMin)
+          .max(conectarBmsMetaResponseConexoesItemBmMaxNumerosMax)
+          .nullable(),
+        motivoReautorizacao: zod.string().nullable(),
+        conectadaEm: zod.iso
+          .datetime({ offset: true })
+          .regex(conectarBmsMetaResponseConexoesItemBmConectadaEmRegExp),
+        ultimaSincronizacaoEm: zod.iso
+          .datetime({ offset: true })
+          .regex(conectarBmsMetaResponseConexoesItemBmUltimaSincronizacaoEmRegExp)
+          .nullable(),
+        erroSincronizacao: zod.string().nullable(),
+      }),
+      wabas: zod.array(
+        zod.object({
+          id: zod.uuid().regex(conectarBmsMetaResponseConexoesItemWabasItemIdRegExp),
+          bmId: zod.uuid().regex(conectarBmsMetaResponseConexoesItemWabasItemBmIdRegExp),
+          metaWabaId: zod.string(),
+          nome: zod.string().nullable(),
+          saude: zod.string().nullable(),
+          motivosSaude: zod.array(
+            zod.object({
+              entidade: zod.string(),
+              codigo: zod
+                .int()
+                .min(conectarBmsMetaResponseConexoesItemWabasItemMotivosSaudeItemCodigoMin)
+                .max(conectarBmsMetaResponseConexoesItemWabasItemMotivosSaudeItemCodigoMax)
+                .nullable(),
+              descricao: zod.string(),
+              solucao: zod.string().nullable(),
+            }),
+          ),
+          situacaoConta: zod.enum(['NORMAL', 'RESTRITA', 'BANIMENTO_AGENDADO', 'BANIDA']),
+          limiteMensagens: zod.string().nullable(),
+          ultimoAlertaTipo: zod.string().nullable(),
+          ultimoAlertaEm: zod.iso
+            .datetime({ offset: true })
+            .regex(conectarBmsMetaResponseConexoesItemWabasItemUltimoAlertaEmRegExp)
+            .nullable(),
+          sincronizadaEm: zod.iso
+            .datetime({ offset: true })
+            .regex(conectarBmsMetaResponseConexoesItemWabasItemSincronizadaEmRegExp)
+            .nullable(),
+          disponivelParaAtivacao: zod.boolean(),
+          motivoIndisponivel: zod.string().nullable(),
+        }),
+      ),
+      reautorizada: zod.boolean(),
+      contasLidas: zod.boolean(),
+    }),
+  ),
+  contasIgnoradas: zod
+    .int()
+    .min(conectarBmsMetaResponseContasIgnoradasMin)
+    .max(conectarBmsMetaResponseContasIgnoradasMax),
 });
 
 /**
@@ -176,6 +205,9 @@ export const obterBmMetaResponseWabasItemIdRegExp = new RegExp(
 export const obterBmMetaResponseWabasItemBmIdRegExp = new RegExp(
   '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
 );
+export const obterBmMetaResponseWabasItemMotivosSaudeItemCodigoMin = -9007199254740991;
+export const obterBmMetaResponseWabasItemMotivosSaudeItemCodigoMax = 9007199254740991;
+
 export const obterBmMetaResponseWabasItemUltimoAlertaEmRegExp = new RegExp(
   '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
 );
@@ -208,6 +240,18 @@ export const ObterBmMetaResponse = zod.object({
       metaWabaId: zod.string(),
       nome: zod.string().nullable(),
       saude: zod.string().nullable(),
+      motivosSaude: zod.array(
+        zod.object({
+          entidade: zod.string(),
+          codigo: zod
+            .int()
+            .min(obterBmMetaResponseWabasItemMotivosSaudeItemCodigoMin)
+            .max(obterBmMetaResponseWabasItemMotivosSaudeItemCodigoMax)
+            .nullable(),
+          descricao: zod.string(),
+          solucao: zod.string().nullable(),
+        }),
+      ),
       situacaoConta: zod.enum(['NORMAL', 'RESTRITA', 'BANIMENTO_AGENDADO', 'BANIDA']),
       limiteMensagens: zod.string().nullable(),
       ultimoAlertaTipo: zod.string().nullable(),
@@ -281,6 +325,9 @@ export const listarWabasMetaResponseItensItemIdRegExp = new RegExp(
 export const listarWabasMetaResponseItensItemBmIdRegExp = new RegExp(
   '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
 );
+export const listarWabasMetaResponseItensItemMotivosSaudeItemCodigoMin = -9007199254740991;
+export const listarWabasMetaResponseItensItemMotivosSaudeItemCodigoMax = 9007199254740991;
+
 export const listarWabasMetaResponseItensItemUltimoAlertaEmRegExp = new RegExp(
   '^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$',
 );
@@ -296,6 +343,18 @@ export const ListarWabasMetaResponse = zod.object({
       metaWabaId: zod.string(),
       nome: zod.string().nullable(),
       saude: zod.string().nullable(),
+      motivosSaude: zod.array(
+        zod.object({
+          entidade: zod.string(),
+          codigo: zod
+            .int()
+            .min(listarWabasMetaResponseItensItemMotivosSaudeItemCodigoMin)
+            .max(listarWabasMetaResponseItensItemMotivosSaudeItemCodigoMax)
+            .nullable(),
+          descricao: zod.string(),
+          solucao: zod.string().nullable(),
+        }),
+      ),
       situacaoConta: zod.enum(['NORMAL', 'RESTRITA', 'BANIMENTO_AGENDADO', 'BANIDA']),
       limiteMensagens: zod.string().nullable(),
       ultimoAlertaTipo: zod.string().nullable(),

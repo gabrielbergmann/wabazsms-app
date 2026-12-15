@@ -5,8 +5,8 @@ import { getObterSessaoAtualQueryKey } from '@/compartilhado/api/gerado/hooks/se
 import type { BmMetaDetalhe } from '@/compartilhado/api/gerado/modelos';
 import {
   bmDetalheDeTeste,
+  CONFIGURACAO_META_ATIVA,
   CONFIGURACAO_META_DESATIVADA,
-  configuracaoMetaDeTeste,
   ID_BM,
   numeroDeTeste,
   wabaDeTeste,
@@ -19,7 +19,7 @@ import { PaginaDetalheBm } from './pagina-detalhe-bm';
 
 function simular(
   bm: BmMetaDetalhe | (() => Response) = bmDetalheDeTeste(),
-  configuracao = configuracaoMetaDeTeste(),
+  configuracao = CONFIGURACAO_META_ATIVA,
 ) {
   servidor.use(
     http.get(`${URL_API}/v1/meta/configuracao`, () => HttpResponse.json(configuracao)),
@@ -94,7 +94,7 @@ describe('PaginaDetalheBm (RF14, RF15)', () => {
   it('sem WABAs mostra o vazio', async () => {
     simular(bmDetalheDeTeste({}, []));
     montar();
-    expect(await screen.findByText('Nenhuma WABA nesta conta')).toBeInTheDocument();
+    expect(await screen.findByText('Sem contas de WhatsApp nesta BM')).toBeInTheDocument();
   });
 
   it('WABA indisponível mostra o motivo', async () => {
@@ -105,6 +105,19 @@ describe('PaginaDetalheBm (RF14, RF15)', () => {
     );
     montar();
     expect(await screen.findByText('Limite de números.')).toBeInTheDocument();
+  });
+
+  it('(RF14a) WABA sem envio de mensagens mostra o motivo e a solução da Meta', async () => {
+    const motivo = {
+      entidade: 'BUSINESS',
+      codigo: 1,
+      descricao: 'Motivo fictício.',
+      solucao: 'Solução fictícia.',
+    };
+    simular(bmDetalheDeTeste({}, [wabaDeTeste({ saude: 'BLOCKED', motivosSaude: [motivo] })]));
+    montar();
+    expect(await screen.findByText('Sem envio de mensagens')).toBeInTheDocument();
+    expect(screen.getByText('Motivo fictício. Solução fictícia.')).toBeInTheDocument();
   });
 
   it('404 mostra "Conta Meta não encontrada" com o caminho de volta', async () => {

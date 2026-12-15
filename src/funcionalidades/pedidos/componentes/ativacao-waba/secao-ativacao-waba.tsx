@@ -14,6 +14,7 @@ import {
 import { usePermissao } from '@/compartilhado/hooks/use-permissao';
 import { Aviso } from '@/compartilhado/ui/aviso';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
+import { AvisoSemEnvio } from '@/compartilhado/ui/aviso-sem-envio';
 import { classesBotao } from '@/compartilhado/ui/botao';
 import { CampoFormulario } from '@/compartilhado/ui/campo-formulario';
 import { Cartao } from '@/compartilhado/ui/cartao';
@@ -27,6 +28,8 @@ import { CODIGO_NOME_EXIBICAO_INVALIDO, CODIGOS_ERRO_ATIVACAO_WABA } from './err
 
 export const ROTULO_INTERRUPTOR = 'Ativar o número numa WABA';
 export const TEXTO_SEM_WABA = 'Nenhuma WABA disponível para ativação.';
+export const TEXTO_RISCO_SEM_ENVIO =
+  'Você pode comprar mesmo assim. Se a Meta recusar o número, a ativação falha e o pedido continua.';
 export const ERRO_ESCOLHER_WABA = 'Escolha a WABA que vai receber o número.';
 export const ERRO_TAMANHO_NOME = `Use de ${String(criarPedidoBodyAtivacaoWabaNomeExibicaoMin)} a ${String(criarPedidoBodyAtivacaoWabaNomeExibicaoMax)} caracteres.`;
 export const ERRO_LINHA_NOME = 'Use uma única linha, sem quebra.';
@@ -100,6 +103,7 @@ function CamposAtivacao({ valor, aoMudar, erro }: PropsCampos) {
     );
   }
 
+  const escolhida = disponiveis.find((waba) => waba.id === valor.wabaId);
   const nomeBm = new Map((bms.data?.itens ?? []).map((bm) => [bm.id, bm.nome ?? bm.metaBmId]));
   const erroWaba = tocados.waba && valor.wabaId === '' ? ERRO_ESCOLHER_WABA : undefined;
   const erroNomeLocal = tocados.nome ? erroNomeExibicao(valor.nomeExibicao) : undefined;
@@ -126,6 +130,11 @@ function CamposAtivacao({ valor, aoMudar, erro }: PropsCampos) {
           }}
         />
       </CampoFormulario>
+      {escolhida !== undefined && (
+        <AvisoSemEnvio waba={escolhida}>
+          <p className="mt-1.5">{TEXTO_RISCO_SEM_ENVIO}</p>
+        </AvisoSemEnvio>
+      )}
       <CampoFormulario
         rotulo="Nome de exibição"
         dica="Nome que aparece no WhatsApp, como o nome da empresa."

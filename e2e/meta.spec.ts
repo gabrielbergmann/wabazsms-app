@@ -7,25 +7,18 @@ import type {
   WabaMeta,
 } from '../src/compartilhado/api/gerado/modelos';
 import { semViolacoes } from './apoio/acessibilidade';
-import { CODIGO_META_TESTE, IDS_META_TESTE } from './apoio/facebook';
+import { CODIGO_META_TESTE, ESTADO_META_TESTE, URL_LOGIN_META_TESTE } from './apoio/facebook';
 import { expect, test } from './fixtures';
 
 const ID_BM = '0193a3f2-4444-7000-8000-000000000001';
 const ID_WABA = '0193a3f2-3333-7000-8000-000000000001';
 const ID_PEDIDO = '0193a3f2-2222-7000-8000-000000000001';
 
-/** Dados públicos fictícios: nenhum app real da Meta. */
-const CONFIGURACAO: ConfiguracaoMeta = {
-  habilitado: true,
-  appId: '1234567890',
-  configId: '9876543210',
-  graphVersao: 'v27.0',
-  embeddedSignupVersao: 'v4',
-};
+const CONFIGURACAO: ConfiguracaoMeta = { habilitado: true };
 
 const BM: BmMeta = {
   id: ID_BM,
-  metaBmId: IDS_META_TESTE.business_id,
+  metaBmId: '111111111111111',
   nome: 'Loja Exemplo BM',
   status: 'CONECTADA',
   limiteMensagens: 'TIER_2K',
@@ -39,9 +32,10 @@ const BM: BmMeta = {
 const WABA: WabaMeta = {
   id: ID_WABA,
   bmId: ID_BM,
-  metaWabaId: IDS_META_TESTE.waba_id,
+  metaWabaId: '222222222222222',
   nome: 'Atendimento',
   saude: 'AVAILABLE',
+  motivosSaude: [],
   situacaoConta: 'NORMAL',
   limiteMensagens: 'TIER_2K',
   ultimoAlertaTipo: null,
@@ -118,61 +112,46 @@ const ATIVACAO: AtivacaoWaba = {
   atualizadoEm: '2026-12-03T15:00:02.000Z',
 };
 
-test.describe('Meta (API e SDK simulados)', () => {
-  test('conecta a conta Meta pelo Cadastro Incorporado; o SDK só carrega no clique (RF03 a RF06)', async ({
+test.describe('Meta (API e login simulados)', () => {
+  test('conecta as BMs marcadas no login da Meta e volta para a tela (RF03 a RF06, RF08)', async ({
     page,
     api,
   }) => {
     await api.entrarComoAdmin();
     await api.responder('GET', '/v1/meta/configuracao', 200, CONFIGURACAO);
     await api.responder('GET', '/v1/meta/bms', 200, { itens: [BM] });
+    await api.responder('POST', '/v1/meta/conexoes/inicio', 201, { url: URL_LOGIN_META_TESTE });
     await api.responder('POST', '/v1/meta/conexoes', 201, {
-      bm: BM,
-      waba: WABA,
-      reautorizada: false,
+      conexoes: [{ bm: BM, wabas: [WABA], reautorizada: false, contasLidas: true }],
+      contasIgnoradas: 3,
     });
 
     await page.goto('/integracoes/contas-meta');
     await expect(page.getByRole('heading', { level: 1, name: 'Contas Meta' })).toBeVisible();
     await expect(page.getByText('Loja Exemplo BM')).toBeVisible();
-    expect(api.pedidosSdkFacebook).toEqual([]);
+    expect(api.loginsMeta).toEqual([]);
+
+    const envios: unknown[] = [];
+    page.on('request', (requisicao) => {
+      if (requisicao.method() === 'POST' && requisicao.url().endsWith('/v1/meta/conexoes')) {
+        envios.push(requisicao.postDataJSON());
+      }
+    });
+    await page.getByRole('button', { name: 'Conectar conta Meta' }).click();
+    await expect(page.getByText('Conta Meta conectada.')).toBeVisible();
+    await expect(page.getByText(/^3 contas do WhatsApp que você marcou/)).toBeVisible();
+    expect(api.loginsMeta).toEqual([URL_LOGIN_META_TESTE]);
+    expect(envios).toEqual([{ codigo: CODIGO_META_TESTE, estado: ESTADO_META_TESTE }]);
     await semViolacoes(page);
 
-    const envio = page.waitForRequest(
-      (requisicao) =>
-        requisicao.method() === 'POST' && requisicao.url().endsWith('/v1/meta/conexoes'),
-    );
-    await page.getByRole('button', { name: 'Conectar conta Meta' }).click();
-    expect((await envio).postDataJSON()).toEqual({
-      codigo: CODIGO_META_TESTE,
-      metaBmId: IDS_META_TESTE.business_id,
-      metaWabaId: IDS_META_TESTE.waba_id,
-      metaNumeroTelefoneId: IDS_META_TESTE.phone_number_id,
-    });
-    await expect(page.getByText('Conta Meta conectada.')).toBeVisible();
-    expect(api.pedidosSdkFacebook).toEqual(['/integracoes/contas-meta']);
-
-    const [inicios, logins] = await page.evaluate(() => {
-      const janela = window as unknown as {
-        __inicioFacebook: unknown[];
-        __loginFacebook: unknown[];
-      };
-      return [janela.__inicioFacebook, janela.__loginFacebook];
-    });
-    expect(inicios).toEqual([
-      { appId: '1234567890', version: 'v27.0', xfbml: false, cookie: false },
-    ]);
-    expect(logins).toEqual([
-      {
-        config_id: '9876543210',
-        response_type: 'code',
-        override_default_response_type: true,
-        extras: { setup: {}, version: 'v4' },
-      },
-    ]);
     // Nada do fluxo fica no navegador (RF08).
+    expect(new URL(page.url())).toMatchObject({
+      pathname: '/integracoes/contas-meta',
+      search: '',
+      hash: '',
+    });
     const guardado = await page.evaluate(() =>
-      JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), location.href]),
+      JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]),
     );
     expect(guardado).not.toContain(CODIGO_META_TESTE);
   });
@@ -184,7 +163,7 @@ test.describe('Meta (API e SDK simulados)', () => {
       page.getByText('A integração com a Meta não está configurada neste ambiente.'),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Conectar conta Meta' })).toBeDisabled();
-    expect(api.pedidosSdkFacebook).toEqual([]);
+    expect(api.loginsMeta).toEqual([]);
   });
 
   test('Gestão de BMs lista as WABAs sem violações de acessibilidade (RF13)', async ({

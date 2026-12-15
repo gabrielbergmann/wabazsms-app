@@ -25,9 +25,10 @@ import type {
   AtivacaoWaba,
   BmMetaDesconectada,
   BmMetaDetalhe,
-  ConectarBmEntrada,
+  ConectarBmsEntrada,
   ConexaoMeta,
   ConfiguracaoMeta,
+  InicioConexaoMeta,
   ListaBmsMeta,
   ListaNumerosWabaMeta,
   ListaWabasMeta,
@@ -98,7 +99,7 @@ export const getObterConfiguracaoMetaUrl = () => {
 };
 
 /**
- * @summary Ids públicos do app da Meta para o Embedded Signup
+ * @summary Diz se a integração com a Meta está ativa
  */
 export const obterConfiguracaoMeta = async (
   options?: Parameters<typeof clienteHttp>[1],
@@ -141,7 +142,7 @@ export type ObterConfiguracaoMetaQueryResult = NonNullable<
 >;
 export type ObterConfiguracaoMetaQueryError = ErrorType<unknown>;
 
-/** @summary Ids públicos do app da Meta para o Embedded Signup */
+/** @summary Diz se a integração com a Meta está ativa */
 export function useObterConfiguracaoMeta<
   TData = Awaited<ReturnType<typeof obterConfiguracaoMeta>>,
   TError = ErrorType<unknown>,
@@ -162,7 +163,7 @@ export function useObterConfiguracaoMeta<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Ids públicos do app da Meta para o Embedded Signup */
+/** @summary Diz se a integração com a Meta está ativa */
 export function useObterConfiguracaoMeta<
   TData = Awaited<ReturnType<typeof obterConfiguracaoMeta>>,
   TError = ErrorType<unknown>,
@@ -183,7 +184,7 @@ export function useObterConfiguracaoMeta<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Ids públicos do app da Meta para o Embedded Signup */
+/** @summary Diz se a integração com a Meta está ativa */
 export function useObterConfiguracaoMeta<
   TData = Awaited<ReturnType<typeof obterConfiguracaoMeta>>,
   TError = ErrorType<unknown>,
@@ -196,7 +197,7 @@ export function useObterConfiguracaoMeta<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Ids públicos do app da Meta para o Embedded Signup */
+/** @summary Diz se a integração com a Meta está ativa */
 export function useObterConfiguracaoMeta<
   TData = Awaited<ReturnType<typeof obterConfiguracaoMeta>>,
   TError = ErrorType<unknown>,
@@ -218,45 +219,110 @@ export function useObterConfiguracaoMeta<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getConectarBmMetaUrl = () => {
-  return `/v1/meta/conexoes`;
+export const getIniciarConexaoMetaUrl = () => {
+  return `/v1/meta/conexoes/inicio`;
 };
 
 /**
- * @summary Conecta ou reconecta a BM com o código do Embedded Signup
+ * @summary Começa o login da Meta e devolve a URL para abrir
  */
-export const conectarBmMeta = async (
-  conectarBmEntrada: ConectarBmEntrada,
+export const iniciarConexaoMeta = async (
   options?: Parameters<typeof clienteHttp>[1],
-): Promise<ConexaoMeta> => {
-  return clienteHttp<ConexaoMeta>(getConectarBmMetaUrl(), {
+): Promise<InicioConexaoMeta> => {
+  return clienteHttp<InicioConexaoMeta>(getIniciarConexaoMetaUrl(), {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(conectarBmEntrada),
   });
 };
 
-export const getConectarBmMetaMutationKey = () => ['conectarBmMeta'] as const;
+export const getIniciarConexaoMetaMutationKey = () => ['iniciarConexaoMeta'] as const;
 
-export const getConectarBmMetaMutationOptions = <
+export const getIniciarConexaoMetaMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof conectarBmMeta>>,
+    Awaited<ReturnType<typeof iniciarConexaoMeta>>,
     TError,
-    ConectarBmMetaMutationVariables,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof clienteHttp>;
+}): UseMutationOptions<Awaited<ReturnType<typeof iniciarConexaoMeta>>, TError, void, TContext> => {
+  const mutationKey = getIniciarConexaoMetaMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof iniciarConexaoMeta>>, void> = () => {
+    return iniciarConexaoMeta(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type IniciarConexaoMetaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof iniciarConexaoMeta>>
+>;
+
+export type IniciarConexaoMetaMutationError = ErrorType<unknown>;
+
+/** @summary Começa o login da Meta e devolve a URL para abrir */
+export const useIniciarConexaoMeta = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof iniciarConexaoMeta>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof clienteHttp>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof iniciarConexaoMeta>>, TError, void, TContext> => {
+  return useMutation(getIniciarConexaoMetaMutationOptions(options), queryClient);
+};
+export const getConectarBmsMetaUrl = () => {
+  return `/v1/meta/conexoes`;
+};
+
+/**
+ * @summary Conecta ou reconecta as BMs marcadas no login da Meta
+ */
+export const conectarBmsMeta = async (
+  conectarBmsEntrada: ConectarBmsEntrada,
+  options?: Parameters<typeof clienteHttp>[1],
+): Promise<ConexaoMeta> => {
+  return clienteHttp<ConexaoMeta>(getConectarBmsMetaUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(conectarBmsEntrada),
+  });
+};
+
+export const getConectarBmsMetaMutationKey = () => ['conectarBmsMeta'] as const;
+
+export const getConectarBmsMetaMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof conectarBmsMeta>>,
+    TError,
+    ConectarBmsMetaMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof clienteHttp>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof conectarBmMeta>>,
+  Awaited<ReturnType<typeof conectarBmsMeta>>,
   TError,
-  ConectarBmMetaMutationVariables,
+  ConectarBmsMetaMutationVariables,
   TContext
 > => {
-  const mutationKey = getConectarBmMetaMutationKey();
+  const mutationKey = getConectarBmsMetaMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -264,41 +330,43 @@ export const getConectarBmMetaMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof conectarBmMeta>>,
-    ConectarBmMetaMutationVariables
+    Awaited<ReturnType<typeof conectarBmsMeta>>,
+    ConectarBmsMetaMutationVariables
   > = (props) => {
     const { data } = props ?? {};
 
-    return conectarBmMeta(data, requestOptions);
+    return conectarBmsMeta(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type ConectarBmMetaMutationResult = NonNullable<Awaited<ReturnType<typeof conectarBmMeta>>>;
-export type ConectarBmMetaMutationBody = BodyType<ConectarBmEntrada>;
-export type ConectarBmMetaMutationError = ErrorType<unknown>;
-export type ConectarBmMetaMutationVariables = { data: BodyType<ConectarBmEntrada> };
+export type ConectarBmsMetaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof conectarBmsMeta>>
+>;
+export type ConectarBmsMetaMutationBody = BodyType<ConectarBmsEntrada>;
+export type ConectarBmsMetaMutationError = ErrorType<unknown>;
+export type ConectarBmsMetaMutationVariables = { data: BodyType<ConectarBmsEntrada> };
 
-/** @summary Conecta ou reconecta a BM com o código do Embedded Signup */
-export const useConectarBmMeta = <TError = ErrorType<unknown>, TContext = unknown>(
+/** @summary Conecta ou reconecta as BMs marcadas no login da Meta */
+export const useConectarBmsMeta = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof conectarBmMeta>>,
+      Awaited<ReturnType<typeof conectarBmsMeta>>,
       TError,
-      ConectarBmMetaMutationVariables,
+      ConectarBmsMetaMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof clienteHttp>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof conectarBmMeta>>,
+  Awaited<ReturnType<typeof conectarBmsMeta>>,
   TError,
-  ConectarBmMetaMutationVariables,
+  ConectarBmsMetaMutationVariables,
   TContext
 > => {
-  return useMutation(getConectarBmMetaMutationOptions(options), queryClient);
+  return useMutation(getConectarBmsMetaMutationOptions(options), queryClient);
 };
 export const getListarBmsMetaUrl = () => {
   return `/v1/meta/bms`;

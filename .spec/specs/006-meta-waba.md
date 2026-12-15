@@ -14,13 +14,13 @@
 | Slug | `meta-waba` |
 | Status | Concluída |
 | Criada em | 2026-12-03 |
-| Atualizada em | 2026-12-08 |
+| Atualizada em | 2026-12-15 |
 | Responsável | Gabriel (decisões provisórias do agente) |
 
 ## Objetivo
 
 Permitir que a organização conecte as suas contas da Meta (Business Manager e WABAs) pelo
-Cadastro Incorporado, acompanhe limites, qualidade e saúde das BMs e, ao comprar um número,
+Login do Facebook para Empresas, sem informar número, acompanhe limites, qualidade e saúde das BMs e, ao comprar um número,
 peça que ele seja ativado direto numa WABA, vendo cada etapa da ativação no detalhe do
 pedido (RF-META-01 a RF-META-06, HU07 do PRD).
 
@@ -32,8 +32,8 @@ A spec 001 do app reservou as rotas `/integracoes/contas-meta` e `/integracoes/b
 resumo e na confirmação, e o espaço da seção de WABA entre "Nível" e "Resumo da compra"; no
 detalhe do pedido (`/pedidos/:idPedido`), o espaço do cartão de ativação (ADR-004 da 003).
 
-Na API, a spec 007 conecta a BM trocando o código do Cadastro Incorporado (Embedded Signup
-v4) por token, sincroniza BMs, WABAs e números, executa a ativação do número do pedido
+Na API, a spec 007 conecta as BMs trocando o código do Login do Facebook para Empresas por
+token e lendo as BMs e WABAs marcadas, sincroniza BMs, WABAs e números, executa a ativação do número do pedido
 (adicionar na WABA, pedir código por SMS, confirmar com o código recebido no pedido,
 registrar com PIN) e publica `pedido.atualizado` a cada etapa. Sem as credenciais do app da
 Meta, a integração fica desativada (`GET /v1/meta/configuracao` com `habilitado: false`,
@@ -51,10 +51,9 @@ fora (ver "Fora do escopo").
 
 **Dentro do escopo**
 
-- Leitura da configuração da Meta e estado desativado (botão desabilitado, aviso, SDK não
-  carregado).
-- `/integracoes/contas-meta`: conectar BM pelo Cadastro Incorporado (SDK do Facebook
-  carregado só ao clicar), listar BMs, reautorizar, sincronizar e desconectar.
+- Leitura da configuração da Meta e estado desativado (botão desabilitado e aviso).
+- `/integracoes/contas-meta`: conectar BMs pelo Login do Facebook para Empresas (página
+  inteira, com retorno na própria tela), listar BMs, reautorizar, sincronizar e desconectar.
 - `/integracoes/bms`: visão consolidada das BMs e WABAs com limite, saúde, situação e
   quantidade de números, com filtros.
 - `/integracoes/bms/:idBm`: detalhe somente leitura da BM com WABAs e números (limite,
@@ -63,7 +62,7 @@ fora (ver "Fora do escopo").
   e nome de exibição), em `src/funcionalidades/pedidos/componentes/ativacao-waba/`.
 - Acompanhamento da ativação no detalhe do pedido: etapas, erro, e "Ver PIN" para Admin.
 - Mudanças transversais: tabela de rotas e `permissoes.ts` (Operador vê as telas da Meta),
-  mapa SSE, CSP do nginx para o SDK do Facebook, mapas de rótulos da Meta.
+  mapa SSE, mapas de rótulos da Meta.
 
 **Fora do escopo**
 
@@ -99,7 +98,7 @@ fora (ver "Fora do escopo").
 | Admin (`meta:ler`, `meta:gerenciar`) | Conecta, reautoriza, desconecta, vê PIN; tudo que o Operador faz. |
 | Operador (`meta:ler`) | Vê BMs, WABAs e números, sincroniza, compra com ativação e acompanha. |
 | Financeiro | Não vê as telas da Meta; no detalhe do pedido não vê o cartão de ativação. |
-| Meta (SDK do Facebook, Cadastro Incorporado) | Janela da Meta em que o Admin escolhe BM, WABA e número; devolve o código. |
+| Meta (Login do Facebook para Empresas) | Página da Meta em que o Admin marca as BMs e as contas do WhatsApp; volta com o código. |
 | API `wabazsms-api` | Spec 007 (Meta) e spec 006 (pedido com `ativacaoWaba`). |
 
 ## Requisitos Funcionais (EARS)
@@ -108,36 +107,31 @@ Configuração e conexão
 
 - **RF01** (HU01) — QUANDO a tela Contas Meta abrir, o app DEVE ler `GET /v1/meta/configuracao`
   e, SE `habilitado` for falso, ENTÃO DEVE exibir o `Aviso` "A integração com a Meta não está
-  configurada neste ambiente.", manter "Conectar conta Meta" desabilitado e não inserir o
-  script do SDK do Facebook. _(evento/indesejado)_
+  configurada neste ambiente.", manter "Conectar conta Meta" desabilitado. _(evento/indesejado)_
 - **RF02** (HU01) — O botão "Conectar conta Meta" DEVE aparecer só para quem tem `meta:gerenciar`
   em `organizacaoAtiva.permissoes`; ENQUANTO `organizacaoAtiva.exigeSegundoFator` for `true`,
   ele DEVE ficar desabilitado com o `Aviso` "Ative a verificação em duas etapas para conectar
   contas da Meta." e o link "Ativar verificação em duas etapas" para
   `/conta/seguranca?obrigatoria=1&voltar=%2Fintegracoes%2Fcontas-meta`. _(ubíquo/estado)_
 - **RF03** (HU01) — QUANDO o Admin clicar em "Conectar conta Meta" com a integração habilitada,
-  o app DEVE carregar o SDK de `https://connect.facebook.net/pt_BR/sdk.js` uma única vez,
-  inicializá-lo com `appId` e `graphVersao` da configuração e, antes de abrir a janela,
-  registrar o ouvinte de mensagens do Cadastro Incorporado. _(evento)_
-- **RF04** (HU01) — O ouvinte DEVE aceitar só mensagens com origem `https://www.facebook.com` ou
-  `https://web.facebook.com` cujo dado, lido como JSON, tenha `type` igual a
-  `WA_EMBEDDED_SIGNUP`, e DEVE ignorar todas as demais; com `event` igual a `FINISH`, DEVE
-  guardar em memória `business_id`, `waba_id` e `phone_number_id`; com `CANCEL` ou `ERROR`,
-  DEVE descartar o que tiver guardado. _(ubíquo)_
-- **RF05** (HU01) — O app DEVE abrir a janela com `FB.login` usando `config_id` da configuração,
-  `response_type` igual a `code`, `override_default_response_type` verdadeiro e
-  `extras` com a versão do Cadastro Incorporado de `embeddedSignupVersao`. _(ubíquo)_
-- **RF06** (HU01) — QUANDO `FB.login` devolver um código e o ouvinte tiver recebido `FINISH`, o
-  app DEVE chamar `POST /v1/meta/conexoes` com `{ codigo, metaBmId, metaWabaId,
-  metaNumeroTelefoneId? }`, exibir o toast "Conta Meta conectada." e invalidar
-  `/v1/meta/bms` e `/v1/meta/wabas`. _(evento)_
-- **RF07** (HU01) — SE a janela for fechada sem código, ou o código chegar sem `FINISH`, ENTÃO
-  o app DEVE exibir o toast "Conexão com a Meta não concluída. Tente de novo." sem chamar a
-  API; SE a API responder `META_CODIGO_INVALIDO`, `META_WABA_SEM_ACESSO`,
-  `META_INTEGRACAO_DESATIVADA` ou `META_INDISPONIVEL`, ENTÃO DEVE exibir o `detail` num `Aviso`
-  da tela, com o código de rastreio. _(indesejado)_
-- **RF08** (HU01) — O app NÃO DEVE gravar o código, os identificadores da Meta ou a resposta do
-  SDK em armazenamento do navegador, na URL ou no console. _(ubíquo)_
+  o app DEVE chamar `POST /v1/meta/conexoes/inicio` e levar a página inteira para a `url`
+  devolvida. _(evento)_
+- **RF04** (HU01) — O app SÓ DEVE navegar para endereço `https` de `www.facebook.com`; SE a
+  `url` for outra, ENTÃO DEVE exibir "Conexão com a Meta não concluída. Tente de novo.".
+  _(ubíquo/indesejado)_
+- **RF05** (HU01) — QUANDO a tela abrir com `code` e `state` na URL (retorno da Meta), o app
+  DEVE tirá-los da URL na hora e chamar `POST /v1/meta/conexoes` com `{ codigo, estado }` uma
+  única vez, mostrando "Conectando as BMs que você marcou na Meta…" até a resposta. _(evento)_
+- **RF06** (HU01) — QUANDO a API confirmar, o app DEVE exibir o toast "Conta Meta conectada."
+  (ou "N contas Meta conectadas."), invalidar `/v1/meta/bms` e `/v1/meta/wabas` e, SE
+  `contasIgnoradas` for maior que zero ou alguma BM vier com `contasLidas: false`, exibir um
+  `Aviso` dizendo o que ficou de fora e como incluir. _(evento)_
+- **RF07** (HU01) — SE a tela abrir com `error` na URL (a pessoa cancelou na Meta), ENTÃO o app
+  DEVE limpar a URL e exibir o toast "Conexão com a Meta não concluída. Tente de novo." sem
+  chamar a API; SE a API recusar o início ou a conexão, ENTÃO DEVE exibir o `detail` num
+  `Aviso` da tela, com o código de rastreio. _(indesejado)_
+- **RF08** (HU01) — O app NÃO DEVE gravar o código nem o `state` em armazenamento do navegador,
+  no console ou no cache de mutações, nem deixá-los na URL depois de lidos. _(ubíquo)_
 
 BMs, WABAs e números
 
@@ -167,6 +161,10 @@ BMs, WABAs e números
   nome, qualidade, status, saúde, limite e sincronizado em; SE a BM não existir (404
   `META_BM_NAO_ENCONTRADA`), ENTÃO DEVE exibir `EstadoVazio` "Conta Meta não encontrada" com
   volta à lista. _(evento/indesejado)_
+- **RF14a** (HU02) — SE a saúde da WABA for `BLOCKED`, ENTÃO o detalhe da BM DEVE exibir um `Aviso`
+  de alerta dizendo que, segundo a Meta, a conta não consegue enviar mensagens agora, com cada
+  item de `motivosSaude` (descrição e solução, no idioma da Meta) ou, sem itens, a orientação de
+  abrir o Gerenciador do WhatsApp. _(indesejado)_
 - **RF15** (HU02) — Qualidade, saúde, situação da conta e status DEVEM ser exibidos com
   `SeloStatus` com texto (por exemplo, qualidade `GREEN` "Alta", `YELLOW` "Média", `RED`
   "Baixa"), nunca só com cor; valor desconhecido DEVE aparecer como "Desconhecido" em tom
@@ -182,6 +180,9 @@ Compra com ativação
   da BM) e a `Entrada` "Nome de exibição" (3 a 80 caracteres, sem quebra de linha); sem WABA
   disponível, DEVE exibir o `Aviso` "Nenhuma WABA disponível para ativação." com o link
   "Ver contas Meta". _(evento)_
+- **RF17a** (HU04) — SE a WABA escolhida tiver saúde `BLOCKED`, ENTÃO o cartão DEVE exibir o mesmo
+  `Aviso` do RF14a e informar que, se a Meta recusar o número, a ativação falha e o pedido
+  continua. A compra DEVE seguir permitida. _(indesejado)_
 - **RF18** (HU04) — QUANDO a compra for enviada com o `Interruptor` ligado e os campos válidos, o
   formulário DEVE preencher `ativacaoWaba` com `{ wabaId, nomeExibicao }`; com o `Interruptor`
   desligado, `ativacaoWaba` DEVE ficar nulo e não ser enviado. _(evento)_
@@ -218,15 +219,12 @@ Acesso e navegação
 
 ## Requisitos Não-Funcionais
 
-- **RNF01 (segurança)** — O script do SDK do Facebook é inserido no documento só depois do
-  clique em "Conectar conta Meta" ou "Reautorizar" com `habilitado` verdadeiro: 0 elementos
-  `script` com `connect.facebook.net` em qualquer outra situação (conferido em teste).
-- **RNF02 (segurança)** — A CSP do nginx libera só o necessário: `script-src` acrescenta
-  `https://connect.facebook.net`; `frame-src` acrescenta `https://www.facebook.com` e
-  `https://web.facebook.com`; `connect-src` acrescenta `https://*.facebook.com`. Nenhuma outra
-  origem nova.
-- **RNF03 (segurança)** — PIN, código da Meta e identificadores do `FINISH` vivem só em memória:
-  0 ocorrências em `localStorage`, `sessionStorage`, URL, console ou cache do TanStack Query
+- **RNF01 (segurança)** — Nenhum script da Meta é carregado: 0 elementos `script` com
+  `connect.facebook.net` em qualquer tela.
+- **RNF02 (segurança)** — A CSP do nginx não libera nenhuma origem da Meta (navegar para a
+  página da Meta não depende da CSP).
+- **RNF03 (segurança)** — PIN, código e `state` da Meta vivem só em memória: 0 ocorrências em
+  `localStorage`, `sessionStorage`, URL (depois da leitura), console ou cache do TanStack Query
   depois de o diálogo fechar (consulta do PIN com `gcTime: 0` e remoção ao fechar).
 - **RNF04 (tempo real)** — A etapa nova da ativação aparece no detalhe do pedido em até 2 s após
   o evento SSE, sem consulta periódica (`refetchInterval` = 0).
@@ -259,7 +257,7 @@ src/funcionalidades/integracoes-meta/
   rotas.tsx
   paginas/       pagina-contas-meta.tsx, pagina-bms.tsx, pagina-detalhe-bm.tsx
   componentes/   cartao-bm, botao-conectar-meta, tabela-wabas, tabela-numeros-waba
-  hooks/         use-cadastro-incorporado.ts (carrega o SDK, ouvinte, FB.login, POST)
+  hooks/         use-conexao-meta.ts (início, retorno da Meta e POST)
   dominio/       rotulos-meta.ts (status da BM, saúde, situação da conta, qualidade, status do número)
 src/funcionalidades/pedidos/componentes/ativacao-waba/
   secao-ativacao-waba.tsx      (cartão da compra)
@@ -268,7 +266,6 @@ src/funcionalidades/pedidos/componentes/ativacao-waba/
   rotulos-ativacao.ts          (etapas e status da ativação)
 src/compartilhado/dominio/permissoes.ts (OPERADOR nas rotas da Meta)
 src/app/tempo-real/use-eventos-tempo-real.ts (`/v1/meta/ativacoes` em `pedido.atualizado`)
-docker/default.conf.template   (CSP)
 ```
 
 Os rótulos da ativação ficam em `pedidos/componentes/ativacao-waba/` porque a fronteira do
@@ -277,15 +274,12 @@ ESLint proíbe `pedidos` importar de `integracoes-meta`; os rótulos de BM e WAB
 
 ### Fluxos
 
-1. **Conectar ou reautorizar** (hook `use-cadastro-incorporado`):
-   1. Lê a configuração (consulta já em cache pela tela).
-   2. Se `window.FB` não existe, insere o script do SDK uma vez e espera `fbAsyncInit`; chama
-      `FB.init` com `appId`, `version` igual a `graphVersao`, `xfbml` falso, `cookie` falso.
-   3. Registra o ouvinte de `message` (RF04) e chama `FB.login` (RF05).
-   4. No retorno, com `authResponse.code` e o `FINISH` guardado, chama
-      `POST /v1/meta/conexoes`; remove o ouvinte em qualquer saída (sucesso, cancelamento,
-      erro, desmontagem).
-   5. A reautorização é o mesmo fluxo: a API reconhece a BM pelo `metaBmId` e troca o token.
+1. **Conectar ou reautorizar** (hook `use-conexao-meta`):
+   1. O clique chama `POST /v1/meta/conexoes/inicio` e navega para a `url` (RF03, RF04).
+   2. Na Meta, a pessoa marca as BMs e as contas do WhatsApp. A Meta volta para
+      `/integracoes/contas-meta?code&state` ou `?error=access_denied`.
+   3. A tela limpa a URL e envia o código (RF05); o resultado aparece nela (RF06, RF07).
+   4. A reautorização é o mesmo fluxo: a API reconhece a BM e troca o token.
 2. **Gestão de BMs**: `GET /v1/meta/bms` dá a lista; para cada BM, a consulta de
    `GET /v1/meta/bms/{id}` traz as WABAs (uma consulta por BM; a organização tem
    poucas BMs). As linhas da tabela são montadas no cliente e filtradas por `?bm=` e
@@ -310,8 +304,9 @@ pontos (`meta:ler`, `meta:gerenciar`), conforme a spec 003 da API.
 
 | Rota | Permissão (API) | Uso no app |
 |---|---|---|
-| `GET /v1/meta/configuracao` | sessão | habilitado, `appId`, `configId`, `graphVersao`, `embeddedSignupVersao` |
-| `POST /v1/meta/conexoes` | `meta:gerenciar` | conectar e reautorizar (`{ codigo, metaBmId, metaWabaId, metaNumeroTelefoneId? }` → 201 `{ bm, waba }`) |
+| `GET /v1/meta/configuracao` | sessão | `habilitado` |
+| `POST /v1/meta/conexoes/inicio` | `meta:gerenciar` | início do login (201 `{ url }`) |
+| `POST /v1/meta/conexoes` | `meta:gerenciar` | conectar e reautorizar (`{ codigo, estado }` → 201 `{ conexoes: [{ bm, wabas, reautorizada, contasLidas }], contasIgnoradas }`) |
 | `GET /v1/meta/bms` | `meta:ler` | Contas Meta e Gestão de BMs |
 | `GET /v1/meta/bms/{id}` | `meta:ler` | WABAs de cada BM, detalhe da BM |
 | `POST /v1/meta/bms/{id}/sincronizar` | `meta:ler` | sincronizar (202 `{ sincronizacaoSolicitadaEm }`) |
@@ -326,7 +321,7 @@ pontos (`meta:ler`, `meta:gerenciar`), conforme a spec 003 da API.
 
 Formas usadas (spec 007 da API): BM `{ id, metaBmId, nome, status, limiteMensagens,
 maxNumeros, conectadaEm, ultimaSincronizacaoEm, erroSincronizacao }` (com `wabas` no
-detalhe); WABA `{ id, metaWabaId, nome, saude, situacaoConta, limiteMensagens,
+detalhe); WABA `{ id, metaWabaId, nome, saude, motivosSaude, situacaoConta, limiteMensagens,
 disponivelParaAtivacao, motivoIndisponivel }`; número `{ id, metaNumeroId, numeroExibicao,
 nomeVerificado, statusNome, nomeSolicitado, decisaoNome, motivoRecusaNome,
 statusVerificacao, status, qualidade, plataforma, vazao, saude, limiteMensagens,
@@ -341,7 +336,7 @@ criadoEm, atualizadoEm }`.
 |---|---|
 | Status da BM | `CONECTADA` "Conectada" (verde), `EXIGE_REAUTORIZACAO` "Exige reautorização" (âmbar) |
 | Situação da conta (WABA) | `NORMAL` "Normal" (verde), `RESTRITA` "Restrita" (âmbar), `BANIMENTO_AGENDADO` "Banimento agendado" (vermelho), `BANIDA` "Banida" (vermelho) |
-| Saúde | `AVAILABLE` "Disponível" (verde), `LIMITED` "Limitada" (âmbar), `BLOCKED` "Bloqueada" (vermelho); outro valor "Desconhecida" (neutro) |
+| Saúde | `AVAILABLE` "Disponível" (verde), `LIMITED` "Limitada" (âmbar), `BLOCKED` "Sem envio de mensagens" (vermelho); outro valor "Desconhecida" (neutro) |
 | Qualidade do número | `GREEN` "Alta" (verde), `YELLOW` "Média" (âmbar), `RED` "Baixa" (vermelho), `UNKNOWN` ou outro "Desconhecida" (neutro) |
 | Etapa da ativação | `AGUARDANDO_NUMERO` "Aguardando o número", `NUMERO_ADICIONADO` "Número adicionado na WABA", `CODIGO_SOLICITADO` "Código pedido à Meta", `CODIGO_RECEBIDO` "Código recebido", `CODIGO_CONFIRMADO` "Código confirmado", `REGISTRADO` "Número registrado", `FALHOU` "Falhou" |
 | Status da ativação | `EM_ANDAMENTO` "Em andamento" (âmbar, pulsante), `CONCLUIDA` "Concluída" (verde), `FALHOU` "Falhou" (vermelho) |
@@ -352,7 +347,8 @@ sucesso (regra da spec 007 da API). Os limites (`limiteMensagens`) são exibidos
 da API formatado (por exemplo, `TIER_1K` "1 mil conversas por dia"; outro valor, como veio).
 
 **Erros tratados na tela** — `META_INTEGRACAO_DESATIVADA` (503), `META_CODIGO_INVALIDO`,
-`META_WABA_SEM_ACESSO`, `META_BM_EXIGE_REAUTORIZACAO`, `META_WABA_INDISPONIVEL`,
+`META_CONEXAO_EXPIRADA`, `META_PERMISSAO_NAO_CONCEDIDA`, `META_NENHUMA_BM`, `META_BMS_DEMAIS`,
+`META_BM_EXIGE_REAUTORIZACAO`, `META_WABA_INDISPONIVEL`,
 `META_BM_LIMITE_NUMEROS`, `META_NOME_EXIBICAO_INVALIDO` (400), `META_BM_NAO_ENCONTRADA`,
 `META_WABA_NAO_ENCONTRADA`, `META_ATIVACAO_NAO_ENCONTRADA` (404),
 `META_BM_COM_ATIVACAO_EM_ANDAMENTO` (409), `META_PIN_INDISPONIVEL` (404), `META_INDISPONIVEL`
@@ -366,12 +362,10 @@ a `/pedidos/:idPedido` do pedido da ativação.
 
 ### Integrações externas
 
-- **SDK do Facebook para JavaScript** (`https://connect.facebook.net/pt_BR/sdk.js`) e a janela do
-  Cadastro Incorporado v4 da Meta. Dados públicos vindos da API: `appId`, `configId`,
-  `graphVersao`, `embeddedSignupVersao`; nenhum segredo no app. O código devolvido vale 5
-  minutos e é trocado por token só na API.
-- Ambiente local e testes: integração desativada (`habilitado: false`); os testes usam um
-  `FB` falso e `MessageEvent` simulados, sem rede.
+- **Login do Facebook para Empresas** (página da Meta), com a URL montada pela API; nenhum dado
+  do app da Meta nem segredo no app. O código devolvido é trocado por token só na API.
+- Ambiente local e testes: integração desativada (`habilitado: false`); os testes simulam a
+  volta da Meta pela URL, sem rede.
 - Referência: guia da Meta em `../wabazsms-docs/guias/` citado pela spec 007 da API.
 
 ## Dependências
@@ -394,6 +388,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 - **Consequências:** muda a spec 001 (tabela de rotas e o teste de visibilidade do menu).
 
 ### ADR-002 — SDK do Facebook carregado só no clique (atende: RF01, RF03, RNF01, RNF02)
+- **Substituída pela ADR-011** (15/12/2026).
 - **Contexto:** o Cadastro Incorporado exige o SDK; carregar script de terceiro em toda página
   aumenta superfície de ataque e rastreamento.
 - **Decisão:** o hook insere o script só no clique de "Conectar conta Meta" ou "Reautorizar",
@@ -405,6 +400,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 - **Consequências:** o primeiro clique espera o download do SDK (`Botao` em carregamento).
 
 ### ADR-003 — Ouvinte de mensagem registrado antes de abrir a janela (atende: RF04, RF06, RF07)
+- **Substituída pela ADR-011** (15/12/2026).
 - **Contexto:** os identificadores da BM, WABA e número chegam por `postMessage` da janela da
   Meta, independentemente do retorno de `FB.login`, que traz só o código.
 - **Decisão:** registrar o ouvinte antes de `FB.login`, aceitar só as duas origens da Meta e o
@@ -481,14 +477,29 @@ a `/pedidos/:idPedido` do pedido da ativação.
   - o critério integrado foi corrigido para seguir o RF02 (o Operador não vê o botão; o Admin vê desabilitado).
 - **Motivo:** o contrato publicado vale sobre o texto da spec, e o critério contradizia o RF02.
 
+### ADR-011 — Login da Meta em página inteira, sem SDK (atende: RF03 a RF08, RNF01, RNF02)
+- **Contexto:** o Cadastro Incorporado exige um número e libera uma WABA por vez. O Login do
+  Facebook para Empresas com token de usuário deixa marcar várias BMs e volta por URL.
+- **Decisão:** a API monta a URL; o app navega para ela e a própria tela Contas Meta recebe a
+  volta, limpa a URL e envia `code` e `state`. O SDK, o ouvinte e as origens da Meta na CSP saem.
+- **Motivo:** é o fluxo documentado para token de usuário e tira script de terceiro do app.
+  Descartado: janela do SDK (precisa do script e o bloqueador de anúncios a impede) e rota só
+  para o retorno (mais uma tela para o mesmo resultado).
+- **Consequências:** `<app>/integracoes/contas-meta` precisa estar nas URIs de redirecionamento
+  do app da Meta; sair para a Meta descarrega o app.
+
+### ADR-012 — Saúde `BLOCKED` é "Sem envio de mensagens", com o motivo da Meta (atende: RF14a, RF15, RF17a)
+- **Contexto:** "Bloqueada" parecia banimento. O valor diz só que a conta não envia mensagens agora
+  (ADR-022 da spec 007 da API).
+- **Decisão:** trocar o rótulo, mostrar os motivos no detalhe da BM e na compra e deixar comprar.
+- **Motivo:** o cliente vê o que resolver. Descartado: traduzir os textos da Meta por código (a
+  lista completa de códigos não é pública).
+- **Consequências:** o motivo aparece no idioma em que a Meta responder, em geral inglês.
+
 ## Riscos e trade-offs
 
-- Mudança no formato da mensagem do Cadastro Incorporado → ouvinte isolado no hook, teste com
-  mensagens válidas e inválidas, toast claro (ADR-003).
-- Bloqueador de anúncios ou rastreio impede o SDK → erro de carregamento vira `Aviso` "Não foi
-  possível abrir a janela da Meta. Libere connect.facebook.net no navegador e tente de novo.".
 - Integração nunca testada com o app real da Meta no ambiente local → comportamento com a Meta
-  real fica "não medido"; o teste cobre o contrato com `FB` falso.
+  real fica "não medido"; o teste cobre o contrato com a volta simulada.
 - Valores de texto da Meta que mudam → mapas com "Desconhecido" e valor bruto em dica.
 
 ### Lacunas do contrato da API
@@ -505,18 +516,19 @@ a `/pedidos/:idPedido` do pedido da ativação.
 
 - [x] (RF01, RNF01) Com `habilitado: false`, a tela DEVE exibir "A integração com a Meta não está configurada neste ambiente.", o botão DEVE estar desabilitado e nenhum `script` com `connect.facebook.net` DEVE existir no documento. _(Vitest com MSW)_
 - [x] (RF02) Para Operador, "Conectar conta Meta" NÃO DEVE aparecer; para Admin com `exigeSegundoFator: true`, DEVE estar desabilitado com o link para `/conta/seguranca?obrigatoria=1&voltar=%2Fintegracoes%2Fcontas-meta`. _(Vitest)_
-- [x] (RF03) QUANDO o Admin clicar duas vezes em "Conectar conta Meta", o script do SDK DEVE ser inserido uma única vez e `FB.init` DEVE receber o `appId` da configuração. _(Vitest com `FB` falso)_
-- [x] (RF04) Uma mensagem de origem `https://evil.example` com `type: WA_EMBEDDED_SIGNUP` DEVE ser ignorada; uma de `https://www.facebook.com` com `event: FINISH` DEVE guardar os três ids. _(Vitest com `MessageEvent`)_
-- [x] (RF05) `FB.login` DEVE ser chamado com `config_id`, `response_type: "code"`, `override_default_response_type: true` e `extras` com a versão da configuração. _(Vitest)_
-- [x] (RF06) Com `FINISH` e código, o app DEVE chamar `POST /v1/meta/conexoes` com `codigo`, `metaBmId`, `metaWabaId` e `metaNumeroTelefoneId`, exibir "Conta Meta conectada." e recarregar a lista. _(Vitest com MSW)_
-- [x] (RF07) Com `CANCEL` ou janela fechada sem código, nenhuma chamada à API DEVE ocorrer e o toast "Conexão com a Meta não concluída. Tente de novo." DEVE aparecer; SE a API responder `META_CODIGO_INVALIDO`, o `detail` DEVE aparecer num `Aviso` com o rastreio. _(Vitest com MSW)_
-- [x] (RF08, RNF03) Depois de uma conexão, `localStorage`, `sessionStorage` e a URL NÃO DEVEM conter o código nem os ids da Meta. _(Vitest)_
+- [x] (RF03) QUANDO o Admin clicar em "Conectar conta Meta", o app DEVE chamar `POST /v1/meta/conexoes/inicio` e navegar para a `url`. _(Vitest com MSW)_
+- [x] (RF04) Com `url` de outro site ou sem `https`, o app NÃO DEVE navegar e DEVE exibir o toast de erro. _(Vitest)_
+- [x] (RF05, RF08, RNF03) Com `?code&state`, o app DEVE chamar `POST /v1/meta/conexoes` uma única vez, e a URL, o armazenamento e o cache NÃO DEVEM conter o código nem o `state`. _(Vitest com MSW)_
+- [x] (RF06) Com duas BMs e uma conta ignorada na resposta, DEVEM aparecer "2 contas Meta conectadas." e o aviso da conta ignorada. _(Vitest com MSW)_
+- [x] (RF07) Com `?error=access_denied`, nenhuma chamada de conexão DEVE ocorrer e o toast DEVE aparecer; SE a API responder `META_CONEXAO_EXPIRADA`, o `detail` DEVE aparecer num `Aviso` com o rastreio. _(Vitest com MSW)_
 - [x] (RF09) Sem BMs, a tela DEVE exibir "Nenhuma conta conectada"; com BMs, cada cartão DEVE mostrar nome, status em texto e última sincronização. _(Vitest com MSW)_
 - [x] (RF10) Uma BM `EXIGE_REAUTORIZACAO` DEVE exibir o aviso de reautorização e, para Admin, a ação "Reautorizar". _(Vitest)_
 - [x] (RF11) QUANDO "Sincronizar" for usado, o app DEVE chamar `POST /v1/meta/bms/{id}/sincronizar` e a ação DEVE ficar desabilitada por 60 s. _(Vitest com relógio falso)_
 - [x] (RF12) QUANDO "Desconectar" for confirmado, o app DEVE chamar `DELETE /v1/meta/bms/{id}` e exibir o `aviso` da resposta; SE responder 409 `META_BM_COM_ATIVACAO_EM_ANDAMENTO`, o `detail` DEVE aparecer no diálogo. _(Vitest com MSW)_
 - [x] (RF13) Com duas BMs e três WABAs, a Gestão de BMs DEVE exibir três linhas e `?bm=` DEVE filtrar para as WABAs daquela BM. _(Vitest com MSW)_
 - [x] (RF14) O detalhe da BM DEVE listar os números de cada WABA; SE a BM não existir, DEVE exibir "Conta Meta não encontrada". _(Vitest com MSW)_
+- [x] (RF14a) Uma WABA `BLOCKED` DEVE mostrar "Sem envio de mensagens" e a descrição e a solução da Meta; sem motivos, a orientação do Gerenciador do WhatsApp. _(Vitest com MSW)_
+- [x] (RF17a) QUANDO uma WABA `BLOCKED` for escolhida na compra, o aviso DEVE aparecer e a compra DEVE ser enviada com ela. _(Vitest com MSW)_
 - [x] (RF15) Qualidade `GREEN` DEVE aparecer como "Alta" e um valor fora do mapa como "Desconhecida". _(Vitest)_
 - [x] (RF16) Para Financeiro ou com `habilitado: false`, o cartão "Ativar numa WABA" NÃO DEVE aparecer em `/pedidos/novo`. _(Vitest)_
 - [x] (RF17) QUANDO o `Interruptor` for ligado sem WABA disponível, DEVE aparecer "Nenhuma WABA disponível para ativação." com o link "Ver contas Meta". _(Vitest com MSW)_
@@ -529,7 +541,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 - [x] (RF24) SE a rota do PIN responder 404 `META_PIN_INDISPONIVEL`, o `detail` DEVE aparecer no diálogo. _(Vitest com MSW)_
 - [x] (RF25) O menu DEVE exibir "Contas Meta" e "Gestão de BMs" para `ADMIN` e `OPERADOR` e não para `FINANCEIRO`. _(Vitest, `permissoes.spec.ts`)_
 - [x] (RF01, RF02, RF25) Com a API local em modo de integração desativada, um Operador DEVE abrir `/integracoes/contas-meta` e ver o aviso sem o botão (RF02), e um Admin DEVE ver o aviso e o botão desabilitado (ver ADR-010). _(Playwright integrado, `e2e/integrado/meta-desativada.spec.ts`, curto)_
-- [x] (RNF02) `docker/default.conf.template` DEVE conter as origens da Meta do RNF02 e nenhuma outra nova. _(revisão do diff e teste de cabeçalho do contêiner da 001)_
+- [x] (RNF02) `docker/default.conf.template` NÃO DEVE conter origem da Meta. _(Vitest, `csp.spec.ts`)_
 - [x] (RNF06) `pnpm check` DEVE passar com cobertura ≥ 80%.
 
 ## Plano de implementação
@@ -537,8 +549,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 1. `permissoes.ts`, tabela de rotas e menu: `OPERADOR` nas rotas da Meta, rota nova do detalhe da
    BM; ajustar o teste da 001.
 2. Mapas de rótulos da Meta (`integracoes-meta/dominio`) e da ativação (`ativacao-waba`); testes.
-3. Hook `use-cadastro-incorporado` com `FB` falso e `MessageEvent` nos testes; CSP no
-   `default.conf.template`.
+3. Hook `use-conexao-meta` com a volta da Meta simulada pela URL nos testes.
 4. Tela Contas Meta: configuração, botão, cartões de BM, sincronizar, desconectar; testes.
 5. Tela Gestão de BMs: montagem das linhas, filtros na URL; testes.
 6. Detalhe da BM com tabelas de números; testes.
@@ -552,15 +563,14 @@ a `/pedidos/:idPedido` do pedido da ativação.
 ## Skills relacionadas
 
 - `.agents/skills/arquitetura/` — funcionalidade `integracoes-meta`, fronteira com `pedidos`.
-- `.agents/skills/seguranca/` — script de terceiro, CSP, origem de `postMessage`, PIN mostrado
-  uma vez.
+- `.agents/skills/seguranca/` — redirecionamento externo, CSP, PIN mostrado uma vez.
 - `.agents/skills/componentes-design/` — `TabelaDados`, `LinhaDoTempo`, `SeloStatus`,
   `Interruptor`, acessibilidade.
 - `.agents/skills/formularios-erros/` — seção da compra no mesmo formulário, erros da API.
 - `.agents/skills/consumo-api/` — hooks gerados, SSE, sem consulta periódica.
 - `.agents/skills/tecnologias/docker/` — CSP do nginx.
 - `.agents/skills/tecnologias/tanstack-query/`, `tecnologias/vitest/`,
-  `tecnologias/playwright/` — consultas, testes com `FB` falso e e2e integrado.
+  `tecnologias/playwright/` — consultas, testes e e2e integrado.
 
 ## Checklist de autorrevisão da spec
 

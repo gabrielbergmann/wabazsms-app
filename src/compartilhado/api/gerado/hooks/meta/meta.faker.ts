@@ -13,6 +13,7 @@ import type {
   BmMetaDetalhe,
   ConexaoMeta,
   ConfiguracaoMeta,
+  InicioConexaoMeta,
   ListaBmsMeta,
   ListaNumerosWabaMeta,
   ListaWabasMeta,
@@ -23,89 +24,109 @@ import type {
 
 export const getObterConfiguracaoMetaResponseMock = (
   overrideResponse: Partial<Extract<ConfiguracaoMeta, object>> = {},
-): ConfiguracaoMeta => ({
-  habilitado: faker.datatype.boolean(),
-  appId: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-  configId: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 20 } }),
-    null,
-  ]),
-  graphVersao: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 20 } }),
-    null,
-  ]),
-  embeddedSignupVersao: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 20 } }),
-    null,
-  ]),
-  ...overrideResponse,
-});
+): ConfiguracaoMeta => ({ habilitado: faker.datatype.boolean(), ...overrideResponse });
 
-export const getConectarBmMetaResponseMock = (
+export const getIniciarConexaoMetaResponseMock = (
+  overrideResponse: Partial<Extract<InicioConexaoMeta, object>> = {},
+): InicioConexaoMeta => ({ url: faker.internet.url(), ...overrideResponse });
+
+export const getConectarBmsMetaResponseMock = (
   overrideResponse: Partial<Extract<ConexaoMeta, object>> = {},
 ): ConexaoMeta => ({
-  bm: {
-    id: faker.string.uuid(),
-    metaBmId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    nome: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    status: faker.helpers.arrayElement(['CONECTADA', 'EXIGE_REAUTORIZACAO'] as const),
-    limiteMensagens: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    maxNumeros: faker.helpers.arrayElement([
-      faker.number.int({ min: -9007199254740991, max: 9007199254740991 }),
-      null,
-    ]),
-    motivoReautorizacao: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    conectadaEm: faker.date.past().toISOString().slice(0, 19) + 'Z',
-    ultimaSincronizacaoEm: faker.helpers.arrayElement([
-      faker.date.past().toISOString().slice(0, 19) + 'Z',
-      null,
-    ]),
-    erroSincronizacao: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
-  waba: {
-    id: faker.string.uuid(),
-    bmId: faker.string.uuid(),
-    metaWabaId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    nome: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    saude: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    situacaoConta: faker.helpers.arrayElement([
-      'NORMAL',
-      'RESTRITA',
-      'BANIMENTO_AGENDADO',
-      'BANIDA',
-    ] as const),
-    limiteMensagens: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    ultimoAlertaTipo: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    ultimoAlertaEm: faker.helpers.arrayElement([
-      faker.date.past().toISOString().slice(0, 19) + 'Z',
-      null,
-    ]),
-    sincronizadaEm: faker.helpers.arrayElement([
-      faker.date.past().toISOString().slice(0, 19) + 'Z',
-      null,
-    ]),
-    disponivelParaAtivacao: faker.datatype.boolean(),
-    motivoIndisponivel: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
-  reautorizada: faker.datatype.boolean(),
+  conexoes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      bm: {
+        id: faker.string.uuid(),
+        metaBmId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        nome: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        status: faker.helpers.arrayElement(['CONECTADA', 'EXIGE_REAUTORIZACAO'] as const),
+        limiteMensagens: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        maxNumeros: faker.helpers.arrayElement([
+          faker.number.int({ min: -9007199254740991, max: 9007199254740991 }),
+          null,
+        ]),
+        motivoReautorizacao: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        conectadaEm: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        ultimaSincronizacaoEm: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 19) + 'Z',
+          null,
+        ]),
+        erroSincronizacao: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      },
+      wabas: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.string.uuid(),
+          bmId: faker.string.uuid(),
+          metaWabaId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          nome: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          saude: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          motivosSaude: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            entidade: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            codigo: faker.helpers.arrayElement([
+              faker.number.int({ min: -9007199254740991, max: 9007199254740991 }),
+              null,
+            ]),
+            descricao: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            solucao: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          })),
+          situacaoConta: faker.helpers.arrayElement([
+            'NORMAL',
+            'RESTRITA',
+            'BANIMENTO_AGENDADO',
+            'BANIDA',
+          ] as const),
+          limiteMensagens: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          ultimoAlertaTipo: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          ultimoAlertaEm: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
+          ]),
+          sincronizadaEm: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + 'Z',
+            null,
+          ]),
+          disponivelParaAtivacao: faker.datatype.boolean(),
+          motivoIndisponivel: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+        }),
+      ),
+      reautorizada: faker.datatype.boolean(),
+      contasLidas: faker.datatype.boolean(),
+    }),
+  ),
+  contasIgnoradas: faker.number.int({ min: -9007199254740991, max: 9007199254740991 }),
   ...overrideResponse,
 });
 
@@ -176,6 +197,21 @@ export const getObterBmMetaResponseMock = (
     metaWabaId: faker.string.alpha({ length: { min: 10, max: 20 } }),
     nome: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     saude: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    motivosSaude: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      entidade: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      codigo: faker.helpers.arrayElement([
+        faker.number.int({ min: -9007199254740991, max: 9007199254740991 }),
+        null,
+      ]),
+      descricao: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      solucao: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+    })),
     situacaoConta: faker.helpers.arrayElement([
       'NORMAL',
       'RESTRITA',
@@ -231,6 +267,21 @@ export const getListarWabasMetaResponseMock = (
     metaWabaId: faker.string.alpha({ length: { min: 10, max: 20 } }),
     nome: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     saude: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    motivosSaude: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      entidade: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      codigo: faker.helpers.arrayElement([
+        faker.number.int({ min: -9007199254740991, max: 9007199254740991 }),
+        null,
+      ]),
+      descricao: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      solucao: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+    })),
     situacaoConta: faker.helpers.arrayElement([
       'NORMAL',
       'RESTRITA',

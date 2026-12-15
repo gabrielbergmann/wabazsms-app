@@ -6,7 +6,7 @@ import type {
   SessaoAtual,
 } from '../src/compartilhado/api/gerado/modelos';
 import { URL_API_SIMULADA } from './ambiente';
-import { simularSdkFacebook } from './apoio/facebook';
+import { simularLoginMeta } from './apoio/facebook';
 import { simularTurnstile } from './apoio/turnstile';
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -21,8 +21,8 @@ interface ApiSimulada {
   entrarComoAdmin: (alteracoes?: Partial<SessaoAtual>) => Promise<void>;
   /** Páginas (caminho) que pediram o script do Turnstile, já simulado (RNF03). */
   pedidosTurnstile: string[];
-  /** Páginas (caminho) que pediram o SDK do Facebook, já simulado (spec 006, RNF01). */
-  pedidosSdkFacebook: string[];
+  /** Idas à página de login da Meta, já simulada (spec 006). */
+  loginsMeta: string[];
 }
 
 export function sessaoAdmin(alteracoes: Partial<SessaoAtual> = {}): SessaoAtual {
@@ -73,7 +73,7 @@ export const test = base.extend<{ api: ApiSimulada }>({
   api: async ({ context }, use) => {
     const naoTratadas: string[] = [];
     const pedidosTurnstile = await simularTurnstile(context);
-    const facebook = await simularSdkFacebook(context);
+    const facebook = await simularLoginMeta(context);
 
     // Rede de segurança (registrada primeiro, roda por último): chamada à API sem
     // simulação responde 501 e falha o teste no fim.
@@ -126,13 +126,7 @@ export const test = base.extend<{ api: ApiSimulada }>({
       await responder('GET', '/v1/notificacoes', 200, notificacoes);
       await responder('GET', '/v1/pedidos', 200, pedidos);
       // A compra lê a configuração da Meta para decidir se mostra "Ativar numa WABA".
-      await responder('GET', '/v1/meta/configuracao', 200, {
-        habilitado: false,
-        appId: null,
-        configId: null,
-        graphVersao: null,
-        embeddedSignupVersao: null,
-      });
+      await responder('GET', '/v1/meta/configuracao', 200, { habilitado: false });
     };
 
     // Local e testes: sem Google (o botão não aparece). Um teste pode sobrescrever.
@@ -142,10 +136,10 @@ export const test = base.extend<{ api: ApiSimulada }>({
       responder,
       entrarComoAdmin,
       pedidosTurnstile,
-      pedidosSdkFacebook: facebook.pedidosSdk,
+      loginsMeta: facebook.logins,
     });
     expect(naoTratadas, 'chamadas à API sem simulação').toEqual([]);
-    expect(facebook.outrosPedidos, 'chamadas à Meta fora do SDK simulado').toEqual([]);
+    expect(facebook.outrosPedidos, 'chamadas à Meta fora do login simulado').toEqual([]);
   },
 });
 

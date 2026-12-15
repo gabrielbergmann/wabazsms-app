@@ -1,25 +1,21 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { StrictMode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getObterSessaoAtualQueryKey } from '@/compartilhado/api/gerado/hooks/sessoes/sessoes';
 import type {
   BmMeta,
-  ConectarBmEntrada,
+  ConectarBmsEntrada,
+  ConexaoMeta,
   ConfiguracaoMeta,
 } from '@/compartilhado/api/gerado/modelos';
 import * as toast from '@/compartilhado/ui/toast';
 import {
   bmDeTeste,
+  CONFIGURACAO_META_ATIVA,
   CONFIGURACAO_META_DESATIVADA,
-  concluirCarregamentoSdk,
-  configuracaoMetaDeTeste,
-  criarFacebookFalso,
-  enviarMensagemMeta,
-  FINISH,
   ID_BM,
-  removerFacebookFalso,
-  scriptsDoSdk,
   wabaDeTeste,
 } from '@/testes/meta';
 import {
@@ -36,18 +32,23 @@ import {
   MENSAGEM_SINCRONIZACAO,
 } from '../componentes/cartao-bm';
 import { TEXTO_META_DESATIVADA } from '../componentes/aviso-meta-desativada';
-import {
-  MENSAGEM_CONECTADA,
-  MENSAGEM_NAO_CONCLUIDA,
-  MENSAGEM_SDK_BLOQUEADO,
-} from '../hooks/use-cadastro-incorporado';
+import { MENSAGEM_NAO_CONCLUIDA } from '../hooks/use-conexao-meta';
 import {
   CAMINHO_SEGUNDO_FATOR_META,
   PaginaContasMeta,
+  TEXTO_CONECTANDO,
   TEXTO_EXIGE_SEGUNDO_FATOR,
 } from './pagina-contas-meta';
 
 const CODIGO = 'CODIGO-DA-META-QUE-NAO-PODE-VAZAR';
+const ESTADO = 'STATE-DA-META-QUE-NAO-PODE-FICAR';
+const TELA = '/integracoes/contas-meta';
+const RETORNO = `${TELA}?code=${CODIGO}&state=${ESTADO}`;
+const URL_LOGIN = `https://www.facebook.com/v27.0/dialog/oauth?client_id=1&state=${ESTADO}`;
+const CONEXAO: ConexaoMeta = {
+  conexoes: [{ bm: bmDeTeste(), wabas: [wabaDeTeste()], reautorizada: false, contasLidas: true }],
+  contasIgnoradas: 0,
+};
 const AVISO_DESCONEXAO =
   'Para revogar o acesso por completo, remova o app nas configurações do negócio na Meta.';
 
@@ -58,22 +59,27 @@ function problema(status: number, codigo: string, detail: string) {
   );
 }
 
-type Responder = () => Response | undefined;
+type Responder = () => Response | Promise<Response> | undefined;
 
 function simular({
-  configuracao = configuracaoMetaDeTeste(),
+  configuracao = CONFIGURACAO_META_ATIVA,
   bms = [bmDeTeste()],
+  urlLogin = URL_LOGIN,
+  iniciar,
   conectar,
   desconectar,
 }: {
   configuracao?: ConfiguracaoMeta;
   bms?: BmMeta[];
+  urlLogin?: string;
+  iniciar?: Responder;
   conectar?: Responder;
   desconectar?: Responder;
 } = {}) {
   const chamadas = {
     listas: 0,
-    conexoes: [] as ConectarBmEntrada[],
+    inicios: 0,
+    conexoes: [] as ConectarBmsEntrada[],
     sincronizacoes: [] as string[],
     desconexoes: [] as string[],
   };
@@ -83,14 +89,13 @@ function simular({
       chamadas.listas += 1;
       return HttpResponse.json({ itens: bms });
     }),
+    http.post(`${URL_API}/v1/meta/conexoes/inicio`, () => {
+      chamadas.inicios += 1;
+      return iniciar?.() ?? HttpResponse.json({ url: urlLogin }, { status: 201 });
+    }),
     http.post(`${URL_API}/v1/meta/conexoes`, async ({ request }) => {
-      chamadas.conexoes.push((await request.json()) as ConectarBmEntrada);
-      const forcada = conectar?.();
-      if (forcada !== undefined) return forcada;
-      return HttpResponse.json(
-        { bm: bmDeTeste(), waba: wabaDeTeste(), reautorizada: false },
-        { status: 201 },
-      );
+      chamadas.conexoes.push((await request.json()) as ConectarBmsEntrada);
+      return (await conectar?.()) ?? HttpResponse.json(CONEXAO, { status: 201 });
     }),
     http.post(`${URL_API}/v1/meta/bms/:id/sincronizar`, ({ params }) => {
       chamadas.sincronizacoes.push(String(params.id));
@@ -112,30 +117,18 @@ function simular({
   return chamadas;
 }
 
-function montar(sessao = sessaoDeTeste()) {
+function montar(sessao = sessaoDeTeste(), caminho = TELA) {
   const cliente = criarClienteTeste();
   cliente.setQueryData(getObterSessaoAtualQueryKey(), sessao);
-  return renderizar(<PaginaContasMeta />, { caminho: '/integracoes/contas-meta', cliente });
+  return renderizar(
+    <StrictMode>
+      <PaginaContasMeta />
+    </StrictMode>,
+    { caminho, cliente },
+  );
 }
 
 const SESSAO_OPERADOR = sessaoDeTeste({ organizacaoAtiva: organizacaoDeTeste('OPERADOR') });
-
-/** Clica em "Conectar conta Meta", entrega o SDK falso e espera o `FB.login`. */
-async function abrirJanela(usuario: ReturnType<typeof montar>['usuario']) {
-  const falso = window.FB === undefined ? criarFacebookFalso() : undefined;
-  const logins = window.FB === undefined ? 0 : (falso?.logins.length ?? 0);
-  await usuario.click(await screen.findByRole('button', { name: 'Conectar conta Meta' }));
-  if (falso !== undefined) {
-    await vi.waitFor(() => {
-      expect(scriptsDoSdk()).toHaveLength(1);
-    });
-    concluirCarregamentoSdk(falso);
-    await vi.waitFor(() => {
-      expect(falso.logins.length).toBeGreaterThan(logins);
-    });
-  }
-  return falso;
-}
 
 function textoDosCaches(cliente: ReturnType<typeof criarClienteTeste>): string {
   return JSON.stringify([
@@ -150,20 +143,26 @@ function textoDosCaches(cliente: ReturnType<typeof criarClienteTeste>): string {
   ]);
 }
 
+const irPara = vi.fn();
+
+beforeEach(() => {
+  irPara.mockReset();
+  vi.stubGlobal('location', { assign: irPara });
+});
+
 afterEach(() => {
-  removerFacebookFalso();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 describe('PaginaContasMeta, configuração e botão (RF01, RF02, RNF01)', () => {
-  it('(RF01) desativada: aviso, botão desabilitado, sem SDK e sem ler as BMs', async () => {
+  it('(RF01) desativada: aviso, botão desabilitado e sem ler as BMs', async () => {
     const chamadas = simular({ configuracao: CONFIGURACAO_META_DESATIVADA });
     montar();
     expect(await screen.findByText(TEXTO_META_DESATIVADA)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Conectar conta Meta' })).toBeDisabled();
     expect(screen.getByText('Nenhuma conta conectada')).toBeInTheDocument();
-    expect(scriptsDoSdk()).toHaveLength(0);
     expect(document.querySelectorAll('script[src*="connect.facebook.net"]')).toHaveLength(0);
     expect(chamadas.listas).toBe(0);
   });
@@ -210,136 +209,130 @@ describe('PaginaContasMeta, configuração e botão (RF01, RF02, RNF01)', () => 
   });
 });
 
-describe('PaginaContasMeta, conexão pelo Cadastro Incorporado (RF03 a RF08)', () => {
-  it('(RF03, RF05, RF06, RF08) conecta com FINISH e código; o SDK entra uma vez só', async () => {
+describe('PaginaContasMeta, conexão pelo login da Meta (RF03 a RF08)', () => {
+  it('(RF03) o clique pede a URL à API e leva a página para a Meta', async () => {
     const chamadas = simular();
+    const { usuario } = montar();
+    const botao = await screen.findByRole('button', { name: 'Conectar conta Meta' });
+    await vi.waitFor(() => {
+      expect(botao).toBeEnabled();
+    });
+    await usuario.click(botao);
+    await vi.waitFor(() => {
+      expect(irPara).toHaveBeenCalledExactlyOnceWith(URL_LOGIN);
+    });
+    expect(chamadas.inicios).toBe(1);
+    expect(chamadas.conexoes).toEqual([]);
+    expect(botao).toBeDisabled();
+
+    // "Voltar" na página da Meta restaura a tela: o botão volta a funcionar.
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    expect(botao).toBeEnabled();
+  });
+
+  it('(RF04) URL que não é da Meta não é aberta', async () => {
+    simular({ urlLogin: 'https://evil.example/dialog/oauth' });
     const exibir = vi.spyOn(toast, 'exibirToast');
-    const { usuario, roteador, cliente } = montar();
-    expect(await screen.findByText('Loja Exemplo BM')).toBeInTheDocument();
-    expect(scriptsDoSdk()).toHaveLength(0);
-
-    const falso = (await abrirJanela(usuario))!;
-    expect(falso.inicios).toEqual([
-      { appId: '1234567890', version: 'v27.0', xfbml: false, cookie: false },
-    ]);
-    expect(falso.logins[0]).toEqual({
-      config_id: '9876543210',
-      response_type: 'code',
-      override_default_response_type: true,
-      extras: { setup: {}, version: 'v4' },
+    const { usuario } = montar();
+    const botao = await screen.findByRole('button', { name: 'Conectar conta Meta' });
+    await vi.waitFor(() => {
+      expect(botao).toBeEnabled();
     });
+    await usuario.click(botao);
+    await vi.waitFor(() => {
+      expect(exibir).toHaveBeenCalledWith({ tom: 'erro', titulo: MENSAGEM_NAO_CONCLUIDA });
+    });
+    expect(irPara).not.toHaveBeenCalled();
+    expect(botao).toBeEnabled();
+  });
+
+  it('(RF07) recusa da API no início aparece num aviso', async () => {
+    simular({
+      iniciar: () => problema(503, 'META_INTEGRACAO_DESATIVADA', 'A integração está desativada.'),
+    });
+    const { usuario } = montar();
+    const botao = await screen.findByRole('button', { name: 'Conectar conta Meta' });
+    await vi.waitFor(() => {
+      expect(botao).toBeEnabled();
+    });
+    await usuario.click(botao);
+    expect(await screen.findByRole('alert')).toHaveTextContent('A integração está desativada.');
+    expect(irPara).not.toHaveBeenCalled();
+  });
+
+  it('(RF05, RF06, RF08) na volta, limpa a URL e envia o código uma vez só', async () => {
+    let responder: (resposta: Response) => void = () => undefined;
+    const resposta = new Promise<Response>((resolver) => {
+      responder = resolver;
+    });
+    const chamadas = simular({ conectar: () => resposta });
+    const exibir = vi.spyOn(toast, 'exibirToast');
+    const { roteador, cliente } = montar(sessaoDeTeste(), RETORNO);
+    expect(await screen.findByText(TEXTO_CONECTANDO)).toBeInTheDocument();
+    expect(roteador.state.location).toMatchObject({ pathname: TELA, search: '', hash: '' });
     expect(screen.getByRole('button', { name: 'Conectar conta Meta' })).toBeDisabled();
-
-    enviarMensagemMeta(FINISH);
-    falso.responder({ authResponse: { code: CODIGO } });
+    responder(HttpResponse.json(CONEXAO, { status: 201 }));
     await vi.waitFor(() => {
-      expect(chamadas.conexoes).toEqual([
-        {
-          codigo: CODIGO,
-          metaBmId: '111111111111111',
-          metaWabaId: '222222222222222',
-          metaNumeroTelefoneId: '333333333333333',
-        },
-      ]);
-      expect(exibir).toHaveBeenCalledWith({ tom: 'sucesso', titulo: MENSAGEM_CONECTADA });
-      expect(chamadas.listas).toBe(2);
+      expect(exibir).toHaveBeenCalledWith({ tom: 'sucesso', titulo: 'Conta Meta conectada.' });
+      expect(screen.queryByText(TEXTO_CONECTANDO)).toBeNull();
     });
-    await vi.waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Conectar conta Meta' })).toBeEnabled();
-    });
+    expect(chamadas.conexoes).toEqual([{ codigo: CODIGO, estado: ESTADO }]);
+    expect(exibir).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Loja Exemplo BM')).toBeInTheDocument();
 
-    // RF08 e RNF03: nada do fluxo no navegador nem no cache.
     const guardado = JSON.stringify([
       Object.entries(window.localStorage),
       Object.entries(window.sessionStorage),
       roteador.state.location,
-      window.location.href,
     ]);
-    for (const segredo of [CODIGO, '111111111111111', '222222222222222', '333333333333333']) {
+    for (const segredo of [CODIGO, ESTADO]) {
       expect(guardado).not.toContain(segredo);
+      expect(textoDosCaches(cliente)).not.toContain(segredo);
     }
-    expect(textoDosCaches(cliente)).not.toContain(CODIGO);
-
-    // Segundo clique: o SDK já está na página; nada de script novo nem outro FB.init.
-    await usuario.click(screen.getByRole('button', { name: 'Conectar conta Meta' }));
-    await vi.waitFor(() => {
-      expect(falso.logins).toHaveLength(2);
-    });
-    expect(scriptsDoSdk()).toHaveLength(1);
-    expect(falso.inicios).toHaveLength(1);
-    falso.responder({ authResponse: null });
-    expect(chamadas.conexoes).toHaveLength(1);
   });
 
-  it('(RF07) CANCEL depois do FINISH, ou janela fechada sem código, não chama a API', async () => {
-    const chamadas = simular();
-    const exibir = vi.spyOn(toast, 'exibirToast');
-    const { usuario } = montar();
-    const falso = (await abrirJanela(usuario))!;
-
-    enviarMensagemMeta(FINISH);
-    enviarMensagemMeta({
-      type: 'WA_EMBEDDED_SIGNUP',
-      event: 'CANCEL',
-      data: { current_step: 'x' },
-    });
-    falso.responder({ authResponse: { code: CODIGO } });
-    expect(exibir).toHaveBeenCalledWith({ tom: 'erro', titulo: MENSAGEM_NAO_CONCLUIDA });
-
-    await usuario.click(screen.getByRole('button', { name: 'Conectar conta Meta' }));
-    await vi.waitFor(() => {
-      expect(falso.logins).toHaveLength(2);
-    });
-    enviarMensagemMeta(FINISH);
-    falso.responder({});
-    expect(exibir).toHaveBeenCalledTimes(2);
-    expect(chamadas.conexoes).toEqual([]);
-  });
-
-  it('(RF04) FINISH de outra origem não vale: o código chega sem FINISH', async () => {
-    const chamadas = simular();
-    const exibir = vi.spyOn(toast, 'exibirToast');
-    const { usuario } = montar();
-    const falso = (await abrirJanela(usuario))!;
-    enviarMensagemMeta(FINISH, 'https://evil.example');
-    falso.responder({ authResponse: { code: CODIGO } });
-    expect(exibir).toHaveBeenCalledWith({ tom: 'erro', titulo: MENSAGEM_NAO_CONCLUIDA });
-    expect(chamadas.conexoes).toEqual([]);
-  });
-
-  it('(RF07) META_CODIGO_INVALIDO aparece num aviso com o rastreio', async () => {
+  it('(RF06) várias BMs: conta quantas entraram e avisa o que ficou de fora', async () => {
     simular({
       conectar: () =>
-        problema(400, 'META_CODIGO_INVALIDO', 'O código da Meta venceu. Conecte de novo.'),
+        HttpResponse.json({
+          conexoes: [
+            ...CONEXAO.conexoes,
+            { ...CONEXAO.conexoes[0], bm: bmDeTeste({ nome: 'Segunda' }), contasLidas: false },
+          ],
+          contasIgnoradas: 1,
+        }),
     });
-    const { usuario } = montar();
-    const falso = (await abrirJanela(usuario))!;
-    enviarMensagemMeta(FINISH);
-    falso.responder({ authResponse: { code: CODIGO } });
-    const aviso = await screen.findByRole('alert');
-    expect(aviso).toHaveTextContent('O código da Meta venceu. Conecte de novo.');
-    expect(aviso).toHaveTextContent('r-meta');
+    const exibir = vi.spyOn(toast, 'exibirToast');
+    montar(sessaoDeTeste(), RETORNO);
+    expect(await screen.findByText(/^1 conta do WhatsApp que você marcou/)).toBeInTheDocument();
+    expect(screen.getByText(/não deixou ler .* de: Segunda\./)).toBeInTheDocument();
+    expect(exibir).toHaveBeenCalledWith({ tom: 'sucesso', titulo: '2 contas Meta conectadas.' });
   });
 
-  it('SDK bloqueado vira aviso para liberar connect.facebook.net', async () => {
-    simular();
-    const { usuario } = montar();
-    await usuario.click(await screen.findByRole('button', { name: 'Conectar conta Meta' }));
+  it('(RF07) cancelou na Meta: limpa a URL, avisa e não chama a API', async () => {
+    const chamadas = simular();
+    const exibir = vi.spyOn(toast, 'exibirToast');
+    const { roteador } = montar(sessaoDeTeste(), `${TELA}?error=access_denied&state=${ESTADO}`);
     await vi.waitFor(() => {
-      expect(scriptsDoSdk()).toHaveLength(1);
+      expect(exibir).toHaveBeenCalledExactlyOnceWith({
+        tom: 'erro',
+        titulo: MENSAGEM_NAO_CONCLUIDA,
+      });
     });
-    scriptsDoSdk()[0]?.dispatchEvent(new Event('error'));
-    expect(await screen.findByText(MENSAGEM_SDK_BLOQUEADO)).toBeInTheDocument();
-    expect(scriptsDoSdk()).toHaveLength(0);
+    expect(roteador.state.location.search).toBe('');
+    expect(chamadas.conexoes).toEqual([]);
   });
 
-  it('sair da tela com a janela aberta remove o ouvinte', async () => {
-    simular();
-    const remover = vi.spyOn(window, 'removeEventListener');
-    const { usuario, unmount } = montar();
-    await abrirJanela(usuario);
-    unmount();
-    expect(remover).toHaveBeenCalledWith('message', expect.any(Function));
+  it('(RF07) META_CONEXAO_EXPIRADA aparece num aviso com o rastreio', async () => {
+    simular({
+      conectar: () => problema(422, 'META_CONEXAO_EXPIRADA', 'A conexão com a Meta expirou.'),
+    });
+    montar(sessaoDeTeste(), RETORNO);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso).toHaveTextContent('A conexão com a Meta expirou.');
+    expect(aviso).toHaveTextContent('r-meta');
   });
 });
 
@@ -384,20 +377,11 @@ describe('PaginaContasMeta, BMs (RF09 a RF12)', () => {
     const { usuario } = montar();
     expect(await screen.findByText(AVISO_REAUTORIZAR)).toBeInTheDocument();
     expect(screen.getByText('Exige reautorização', { selector: 'span' })).toBeInTheDocument();
-    const falso = criarFacebookFalso();
     await usuario.click(screen.getByRole('button', { name: 'Reautorizar' }));
     await vi.waitFor(() => {
-      expect(scriptsDoSdk()).toHaveLength(1);
+      expect(irPara).toHaveBeenCalledWith(URL_LOGIN);
     });
-    concluirCarregamentoSdk(falso);
-    await vi.waitFor(() => {
-      expect(falso.logins).toHaveLength(1);
-    });
-    enviarMensagemMeta(FINISH);
-    falso.responder({ authResponse: { code: CODIGO } });
-    await vi.waitFor(() => {
-      expect(chamadas.conexoes).toHaveLength(1);
-    });
+    expect(chamadas.inicios).toBe(1);
   });
 
   it('(RF10) Operador vê o aviso de reautorização, mas não a ação', async () => {

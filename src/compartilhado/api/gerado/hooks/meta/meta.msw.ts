@@ -12,9 +12,10 @@ import type {
   AtivacaoWaba,
   BmMetaDesconectada,
   BmMetaDetalhe,
-  ConectarBmEntrada,
+  ConectarBmsEntrada,
   ConexaoMeta,
   ConfiguracaoMeta,
+  InicioConexaoMeta,
   ListaBmsMeta,
   ListaNumerosWabaMeta,
   ListaWabasMeta,
@@ -24,8 +25,9 @@ import type {
 } from '../../modelos';
 
 import {
-  getConectarBmMetaResponseMock,
+  getConectarBmsMetaResponseMock,
   getDesconectarBmMetaResponseMock,
+  getIniciarConexaoMetaResponseMock,
   getListarAtivacoesWabaResponseMock,
   getListarBmsMetaResponseMock,
   getListarNumerosWabaMetaResponseMock,
@@ -39,7 +41,8 @@ import {
 
 export {
   getObterConfiguracaoMetaResponseMock,
-  getConectarBmMetaResponseMock,
+  getIniciarConexaoMetaResponseMock,
+  getConectarBmsMetaResponseMock,
   getListarBmsMetaResponseMock,
   getObterBmMetaResponseMock,
   getDesconectarBmMetaResponseMock,
@@ -73,23 +76,47 @@ export const getObterConfiguracaoMetaMockHandler = (
   );
 };
 
-export const getConectarBmMetaMockHandler = (
+export const getIniciarConexaoMetaMockHandler = (
   overrideResponse?:
-    | ConexaoMeta
+    | InicioConexaoMeta
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, ConectarBmEntrada>>[0],
-      ) => Promise<ConexaoMeta> | ConexaoMeta),
+        info: Parameters<HttpResponseResolver>[0],
+      ) => Promise<InicioConexaoMeta> | InicioConexaoMeta),
   options?: RequestHandlerOptions,
 ) => {
-  return http.post<PathParams, ConectarBmEntrada>(
-    '*/v1/meta/conexoes',
-    async (info: Parameters<HttpResponseResolver<PathParams, ConectarBmEntrada>>[0]) => {
+  return http.post(
+    '*/v1/meta/conexoes/inicio',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
             ? await overrideResponse(info)
             : overrideResponse
-          : getConectarBmMetaResponseMock(),
+          : getIniciarConexaoMetaResponseMock(),
+        { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
+export const getConectarBmsMetaMockHandler = (
+  overrideResponse?:
+    | ConexaoMeta
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, ConectarBmsEntrada>>[0],
+      ) => Promise<ConexaoMeta> | ConexaoMeta),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post<PathParams, ConectarBmsEntrada>(
+    '*/v1/meta/conexoes',
+    async (info: Parameters<HttpResponseResolver<PathParams, ConectarBmsEntrada>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getConectarBmsMetaResponseMock(),
         { status: 201 },
       );
     },
@@ -310,7 +337,8 @@ export const getVerPinAtivacaoWabaMockHandler = (
 };
 export const getMetaMock = () => [
   getObterConfiguracaoMetaMockHandler(),
-  getConectarBmMetaMockHandler(),
+  getIniciarConexaoMetaMockHandler(),
+  getConectarBmsMetaMockHandler(),
   getListarBmsMetaMockHandler(),
   getObterBmMetaMockHandler(),
   getDesconectarBmMetaMockHandler(),

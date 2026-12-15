@@ -2,6 +2,7 @@ import { Phone } from 'lucide-react';
 import { useListarNumerosWabaMeta } from '@/compartilhado/api/gerado/hooks/meta/meta';
 import type { NumeroWabaMeta, WabaMeta } from '@/compartilhado/api/gerado/modelos';
 import { AvisoErroApi } from '@/compartilhado/ui/aviso-erro-api';
+import { AvisoSemEnvio } from '@/compartilhado/ui/aviso-sem-envio';
 import { Cartao } from '@/compartilhado/ui/cartao';
 import { EstadoVazio } from '@/compartilhado/ui/estado-vazio';
 import { SeloStatus } from '@/compartilhado/ui/selo-status';
@@ -86,6 +87,11 @@ export function TabelaNumerosWaba({ waba }: { waba: WabaMeta }) {
           Ativação: <DisponibilidadeWaba waba={waba} />
         </span>
       </div>
+      {waba.saude === 'BLOCKED' && (
+        <div className="border-b border-borda p-[18px]">
+          <AvisoSemEnvio waba={waba} />
+        </div>
+      )}
       {numeros.isError ? (
         <div className="p-[18px]">
           <AvisoErroApi erro={numeros.error} />

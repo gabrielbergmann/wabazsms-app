@@ -25,16 +25,17 @@ import { AvisoMetaDesativada } from '../componentes/aviso-meta-desativada';
 import { BotaoConectarMeta } from '../componentes/botao-conectar-meta';
 import { CartaoBm } from '../componentes/cartao-bm';
 import { DialogoDesconectarBm } from '../componentes/dialogo-desconectar-bm';
-import { MENSAGEM_SDK_BLOQUEADO, useCadastroIncorporado } from '../hooks/use-cadastro-incorporado';
+import { useConexaoMeta } from '../hooks/use-conexao-meta';
 
 export const TEXTO_EXIGE_SEGUNDO_FATOR =
   'Ative a verificação em duas etapas para conectar contas da Meta.';
+export const TEXTO_CONECTANDO = 'Conectando as BMs que você marcou na Meta…';
 export const CAMINHO_SEGUNDO_FATOR_META =
   '/conta/seguranca?obrigatoria=1&voltar=%2Fintegracoes%2Fcontas-meta';
 
 /**
- * `/integracoes/contas-meta` (RF01 a RF12): configuração da Meta, conexão pelo Cadastro
- * Incorporado, cartões das BMs com reautorizar, sincronizar e desconectar.
+ * `/integracoes/contas-meta` (RF01 a RF12): conexão pelo login da Meta, que volta para esta
+ * mesma tela, e cartões das BMs com reautorizar, sincronizar e desconectar.
  */
 export function PaginaContasMeta() {
   const queryClient = useQueryClient();
@@ -51,15 +52,15 @@ export function PaginaContasMeta() {
   const bms = useListarBmsMeta({
     query: { enabled: habilitado, meta: { erroTratadoNaTela: true } },
   });
-  const cadastro = useCadastroIncorporado(configuracao.data);
+  const conexao = useConexaoMeta();
   const [desconectando, definirDesconectando] = useState<BmMeta | null>(null);
   const [avisoDesconexao, definirAvisoDesconexao] = useState<string | null>(null);
 
-  const conectarDesabilitado = !cadastro.disponivel || exigeSegundoFator;
+  const conectarDesabilitado = !habilitado || exigeSegundoFator;
   const botaoConectar = mostrarConectar ? (
     <BotaoConectarMeta
-      aoClicar={cadastro.iniciar}
-      carregando={cadastro.ocupado}
+      aoClicar={conexao.iniciar}
+      carregando={conexao.ocupado}
       desabilitado={conectarDesabilitado}
     />
   ) : undefined;
@@ -102,9 +103,9 @@ export function PaginaContasMeta() {
             podeSincronizar={podeNaApi('meta:ler')}
             podeGerenciar={podeGerenciar}
             reautorizacao={{
-              aoClicar: cadastro.iniciar,
-              carregando: cadastro.ocupado,
-              desabilitado: !cadastro.disponivel,
+              aoClicar: conexao.iniciar,
+              carregando: conexao.ocupado,
+              desabilitado: !habilitado,
             }}
             aoDesconectar={definirDesconectando}
           />
@@ -137,8 +138,13 @@ export function PaginaContasMeta() {
             {TEXTO_EXIGE_SEGUNDO_FATOR}
           </Aviso>
         )}
-        {cadastro.sdkBloqueado && <Aviso tom="erro">{MENSAGEM_SDK_BLOQUEADO}</Aviso>}
-        <AvisoErroApi erro={cadastro.erroApi} />
+        {conexao.conectando && <Aviso tom="info">{TEXTO_CONECTANDO}</Aviso>}
+        {conexao.avisos.map((aviso) => (
+          <Aviso key={aviso} tom="alerta">
+            {aviso}
+          </Aviso>
+        ))}
+        <AvisoErroApi erro={conexao.erroApi} />
         {conteudo()}
       </div>
       {podeGerenciar && (

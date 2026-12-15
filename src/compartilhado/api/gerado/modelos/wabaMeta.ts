@@ -5,6 +5,7 @@
  * API do WabazSMS. Erros em Problem Details (application/problem+json); dinheiro em centavos; datas ISO 8601 UTC; ids UUID v7.
  * OpenAPI spec version: 1
  */
+import type { WabaMetaMotivosSaudeItem } from './wabaMetaMotivosSaudeItem';
 import type { WabaMetaSituacaoConta } from './wabaMetaSituacaoConta';
 
 export interface WabaMeta {
@@ -17,6 +18,7 @@ export interface WabaMeta {
   nome: string | null;
   /** @nullable */
   saude: string | null;
+  motivosSaude: WabaMetaMotivosSaudeItem[];
   situacaoConta: WabaMetaSituacaoConta;
   /** @nullable */
   limiteMensagens: string | null;

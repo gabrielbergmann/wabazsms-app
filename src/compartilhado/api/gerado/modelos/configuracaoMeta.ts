@@ -8,12 +8,4 @@
 
 export interface ConfiguracaoMeta {
   habilitado: boolean;
-  /** @nullable */
-  appId: string | null;
-  /** @nullable */
-  configId: string | null;
-  /** @nullable */
-  graphVersao: string | null;
-  /** @nullable */
-  embeddedSignupVersao: string | null;
 }

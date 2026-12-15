@@ -6,12 +6,6 @@ import type {
   NumeroWabaMeta,
   WabaMeta,
 } from '@/compartilhado/api/gerado/modelos';
-import type {
-  OpcoesInicioFacebook,
-  OpcoesLoginFacebook,
-  RespostaLoginFacebook,
-  SdkFacebook,
-} from '@/funcionalidades/integracoes-meta/hooks/sdk-facebook';
 import { ID_PEDIDO } from './pedidos';
 
 export const ID_BM = '0193a3f2-4444-7000-8000-000000000001';
@@ -21,27 +15,8 @@ export const ID_WABA_2 = '0193a3f2-3333-7000-8000-000000000002';
 export const ID_WABA_3 = '0193a3f2-3333-7000-8000-000000000003';
 export const ID_ATIVACAO = '0193a3f2-5555-7000-8000-000000000001';
 
-/** Configuração habilitada com dados públicos fictícios (nada de app real da Meta). */
-export function configuracaoMetaDeTeste(
-  alteracoes: Partial<ConfiguracaoMeta> = {},
-): ConfiguracaoMeta {
-  return {
-    habilitado: true,
-    appId: '1234567890',
-    configId: '9876543210',
-    graphVersao: 'v27.0',
-    embeddedSignupVersao: 'v4',
-    ...alteracoes,
-  };
-}
-
-export const CONFIGURACAO_META_DESATIVADA: ConfiguracaoMeta = {
-  habilitado: false,
-  appId: null,
-  configId: null,
-  graphVersao: null,
-  embeddedSignupVersao: null,
-};
+export const CONFIGURACAO_META_ATIVA: ConfiguracaoMeta = { habilitado: true };
+export const CONFIGURACAO_META_DESATIVADA: ConfiguracaoMeta = { habilitado: false };
 
 export function bmDeTeste(alteracoes: Partial<BmMeta> = {}): BmMeta {
   return {
@@ -66,6 +41,7 @@ export function wabaDeTeste(alteracoes: Partial<WabaMeta> = {}): WabaMeta {
     metaWabaId: '222222222222222',
     nome: 'Atendimento',
     saude: 'AVAILABLE',
+    motivosSaude: [],
     situacaoConta: 'NORMAL',
     limiteMensagens: 'TIER_2K',
     ultimoAlertaTipo: null,
@@ -131,67 +107,3 @@ export function ativacaoDeTeste(alteracoes: Partial<AtivacaoWaba> = {}): Ativaca
     ...alteracoes,
   };
 }
-
-export interface FacebookFalso extends SdkFacebook {
-  inicios: OpcoesInicioFacebook[];
-  logins: OpcoesLoginFacebook[];
-  /** Devolve a resposta ao último `FB.login` (como se a janela fechasse). */
-  responder: (resposta: RespostaLoginFacebook) => void;
-}
-
-/** `window.FB` falso: nenhum teste carrega `connect.facebook.net` nem fala com a Meta. */
-export function criarFacebookFalso(): FacebookFalso {
-  const retornos: ((resposta: RespostaLoginFacebook) => void)[] = [];
-  const falso: FacebookFalso = {
-    inicios: [],
-    logins: [],
-    init: (opcoes) => {
-      falso.inicios.push(opcoes);
-    },
-    login: (aoResponder, opcoes) => {
-      falso.logins.push(opcoes);
-      retornos.push(aoResponder);
-    },
-    responder: (resposta) => {
-      retornos.at(-1)?.(resposta);
-    },
-  };
-  return falso;
-}
-
-/** Scripts do SDK do Facebook no documento (RNF01). */
-export function scriptsDoSdk(): HTMLScriptElement[] {
-  return [...document.querySelectorAll<HTMLScriptElement>('script[src*="connect.facebook.net"]')];
-}
-
-/** Simula o fim do download do script: põe o `FB` falso e chama o `fbAsyncInit`. */
-export function concluirCarregamentoSdk(falso: FacebookFalso): void {
-  window.FB = falso;
-  window.fbAsyncInit?.();
-}
-
-export function removerFacebookFalso(): void {
-  delete window.FB;
-  delete window.fbAsyncInit;
-  for (const script of scriptsDoSdk()) script.remove();
-}
-
-/** Mensagem do Cadastro Incorporado vinda de `origem` (padrão: a da Meta). */
-export function enviarMensagemMeta(dados: unknown, origem = 'https://www.facebook.com'): void {
-  window.dispatchEvent(
-    new MessageEvent('message', {
-      origin: origem,
-      data: typeof dados === 'string' ? dados : JSON.stringify(dados),
-    }),
-  );
-}
-
-export const FINISH = {
-  type: 'WA_EMBEDDED_SIGNUP',
-  event: 'FINISH',
-  data: {
-    business_id: '111111111111111',
-    waba_id: '222222222222222',
-    phone_number_id: '333333333333333',
-  },
-};

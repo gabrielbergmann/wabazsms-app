@@ -5,8 +5,8 @@ import { getObterSessaoAtualQueryKey } from '@/compartilhado/api/gerado/hooks/se
 import type { BmMetaDetalhe, ConfiguracaoMeta } from '@/compartilhado/api/gerado/modelos';
 import {
   bmDetalheDeTeste,
+  CONFIGURACAO_META_ATIVA,
   CONFIGURACAO_META_DESATIVADA,
-  configuracaoMetaDeTeste,
   ID_BM,
   ID_BM_2,
   ID_WABA,
@@ -38,7 +38,7 @@ const BM_2 = bmDetalheDeTeste(
 );
 
 function simular({
-  configuracao = configuracaoMetaDeTeste(),
+  configuracao = CONFIGURACAO_META_ATIVA,
   bms = [BM_1, BM_2],
 }: { configuracao?: ConfiguracaoMeta; bms?: BmMetaDetalhe[] } = {}) {
   const chamadas = { listas: 0 };
@@ -102,7 +102,7 @@ describe('PaginaBms (RF13)', () => {
     expect(todas[0]).toHaveTextContent('2 mil conversas por dia');
     expect(todas[0]).toHaveTextContent('Disponível');
     expect(todas[1]).toHaveTextContent('Cobrança');
-    expect(todas[1]).toHaveTextContent('Bloqueada');
+    expect(todas[1]).toHaveTextContent('Sem envio de mensagens');
     expect(todas[1]).toHaveTextContent('Restrita');
     expect(todas[1]).toHaveTextContent('A WABA está restrita pela Meta.');
     expect(todas[2]).toHaveTextContent('Filial BM');

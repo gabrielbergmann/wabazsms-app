@@ -1,54 +1,34 @@
 import type { BrowserContext } from '@playwright/test';
 
-/** Código fictício que o `FB.login` falso devolve (nunca vai à Meta). */
-export const CODIGO_META_TESTE = 'codigo-ficticio-do-cadastro-incorporado';
-export const IDS_META_TESTE = {
-  business_id: '111111111111111',
-  waba_id: '222222222222222',
-  phone_number_id: '333333333333333',
-};
+/** Código e `state` fictícios da volta da Meta (nunca vão à Meta). */
+export const CODIGO_META_TESTE = 'codigo-ficticio-do-login-da-meta';
+export const ESTADO_META_TESTE = 'state-ficticio-do-login-da-meta';
+export const URL_LOGIN_META_TESTE = `https://www.facebook.com/v27.0/dialog/oauth?state=${ESTADO_META_TESTE}`;
 
 /**
- * SDK falso: `FB.login` emite o FINISH do Cadastro Incorporado como se viesse de
- * www.facebook.com e devolve o código na resposta, como a janela da Meta faria.
+ * Página de login da Meta falsa (spec 006): quem chega nela volta na hora para a tela Contas
+ * Meta, com o código, como a Meta faz depois de a pessoa marcar as BMs. Qualquer outro pedido
+ * a *.facebook.com ou *.facebook.net é abortado e anotado: nenhum teste toca a Meta.
  */
-const SCRIPT_FALSO = `
-(() => {
-  window.__inicioFacebook = [];
-  window.__loginFacebook = [];
-  window.FB = {
-    init(opcoes) { window.__inicioFacebook.push(opcoes); },
-    login(aoResponder, opcoes) {
-      window.__loginFacebook.push(opcoes);
-      setTimeout(() => {
-        window.dispatchEvent(new MessageEvent('message', {
-          origin: 'https://www.facebook.com',
-          data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: ${JSON.stringify(IDS_META_TESTE)} }),
-        }));
-        aoResponder({ authResponse: { code: ${JSON.stringify(CODIGO_META_TESTE)} } });
-      }, 50);
-    },
-  };
-  window.fbAsyncInit && window.fbAsyncInit();
-})();
-`;
-
-/**
- * Troca o SDK do Facebook por um falso (spec 006): nenhum teste toca a Meta. Qualquer outro
- * pedido a *.facebook.com é abortado e anotado. Devolve as páginas que pediram o SDK.
- */
-export async function simularSdkFacebook(
+export async function simularLoginMeta(
   contexto: BrowserContext,
-): Promise<{ pedidosSdk: string[]; outrosPedidos: string[] }> {
-  const pedidosSdk: string[] = [];
+): Promise<{ logins: string[]; outrosPedidos: string[] }> {
+  const logins: string[] = [];
   const outrosPedidos: string[] = [];
   await contexto.route(/^https:\/\/([\w-]+\.)*facebook\.(com|net)\//, (rota) => {
-    outrosPedidos.push(rota.request().url());
-    return rota.abort();
+    const requisicao = rota.request();
+    if (requisicao.url() !== URL_LOGIN_META_TESTE || !requisicao.isNavigationRequest()) {
+      outrosPedidos.push(requisicao.url());
+      return rota.abort();
+    }
+    logins.push(requisicao.url());
+    const volta = new URL('/integracoes/contas-meta', requisicao.headers().referer);
+    volta.searchParams.set('code', CODIGO_META_TESTE);
+    volta.searchParams.set('state', ESTADO_META_TESTE);
+    return rota.fulfill({
+      contentType: 'text/html',
+      body: `<script>location.replace(${JSON.stringify(volta.toString())} + '#_=_')</script>`,
+    });
   });
-  await contexto.route('https://connect.facebook.net/**', (rota) => {
-    pedidosSdk.push(new URL(rota.request().frame().url()).pathname);
-    return rota.fulfill({ status: 200, contentType: 'application/javascript', body: SCRIPT_FALSO });
-  });
-  return { pedidosSdk, outrosPedidos };
+  return { logins, outrosPedidos };
 }

@@ -25,11 +25,11 @@ export const situacaoConta = {
   BANIDA: { rotulo: 'Banida', tom: 'erro' },
 } as const satisfies Record<WabaMetaSituacaoConta, ConfigSelo>;
 
-/** `health_status.can_send_message` da Meta. */
+/** `health_status.can_send_message` da Meta: fala de enviar mensagens, não de banimento. */
 const SAUDE: Readonly<Record<string, ConfigSelo>> = {
   AVAILABLE: { rotulo: 'Disponível', tom: 'sucesso' },
   LIMITED: { rotulo: 'Limitada', tom: 'alerta' },
-  BLOCKED: { rotulo: 'Bloqueada', tom: 'erro' },
+  BLOCKED: { rotulo: 'Sem envio de mensagens', tom: 'erro' },
 };
 
 /** `quality_rating` do número (`UNKNOWN` e `NA` caem em "Desconhecida"). */

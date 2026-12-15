@@ -32,7 +32,7 @@ export interface PropsCartaoBm {
   bm: BmMeta;
   podeSincronizar: boolean;
   podeGerenciar: boolean;
-  /** Reautorizar refaz o Cadastro Incorporado (RF10); indisponível sem a integração ou a 2FA. */
+  /** Reautorizar refaz o login da Meta (RF10); indisponível sem a integração ou a 2FA. */
   reautorizacao: { aoClicar: () => void; carregando: boolean; desabilitado: boolean };
   aoDesconectar: (bm: BmMeta) => void;
 }

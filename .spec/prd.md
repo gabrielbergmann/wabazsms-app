@@ -437,12 +437,12 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Justificativa:** o Operador precisa saber quais WABAs estão disponíveis e por quê.
 - **Origem:** spec `006-meta-waba` (ADR-001).
 
-### ADR-080 — SDK do Facebook carregado só no clique
+### ADR-080 — SDK do Facebook carregado só no clique (substituída pela ADR-111)
 - **Decisão:** o script `connect.facebook.net` é inserido só no clique de "Conectar conta Meta" ou "Reautorizar". A CSP do nginx libera `connect.facebook.net` (script), `www.facebook.com` e `web.facebook.com` (frame) e `*.facebook.com` (connect).
 - **Justificativa:** quem não conecta BM nunca baixa o SDK.
 - **Origem:** spec `006-meta-waba` (ADR-002).
 
-### ADR-081 — Ouvinte do Embedded Signup antes de abrir a janela
+### ADR-081 — Ouvinte do Embedded Signup antes de abrir a janela (substituída pela ADR-111)
 - **Decisão:** o ouvinte de `message` é registrado antes de `FB.login`, aceita só as origens da Meta e o tipo `WA_EMBEDDED_SIGNUP`, e é removido ao terminar.
 - **Justificativa:** segue o fluxo documentado da Meta, e validar origem e tipo impede que outra página injete dados.
 - **Origem:** spec `006-meta-waba` (ADR-003).
@@ -591,6 +591,16 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Decisão:** só navega para `https://<id da extensão que pediu>.chromiumapp.org`, sem usuário, senha ou porta, mesmo vindo da API.
 - **Justificativa:** segunda barreira contra redirecionamento aberto, porque o endereço leva um código.
 - **Origem:** spec `010-conectar-extensao` (ADR-002).
+
+### ADR-111 — Login da Meta em página inteira, sem SDK (substitui as ADR-080 e ADR-081)
+- **Decisão:** a API monta a URL do Login do Facebook para Empresas, o app navega para ela e a tela Contas Meta recebe `code` e `state`, limpa a URL e os envia à API. O SDK, o ouvinte e as origens da Meta na CSP saem.
+- **Justificativa:** conecta várias BMs sem pedir número, pelo fluxo documentado para token de usuário, e sem script de terceiro.
+- **Origem:** spec `006-meta-waba` (ADR-011).
+
+### ADR-112 — Saúde `BLOCKED` é "Sem envio de mensagens", com o motivo da Meta
+- **Decisão:** o rótulo deixa de ser "Bloqueada"; o detalhe da BM e a compra mostram os motivos que a Meta informa, e a compra com essa WABA continua permitida.
+- **Justificativa:** o valor fala de envio de mensagens, não de banimento, e o cliente vê o que resolver.
+- **Origem:** spec `006-meta-waba` (ADR-012).
 
 ## Questões em aberto
 

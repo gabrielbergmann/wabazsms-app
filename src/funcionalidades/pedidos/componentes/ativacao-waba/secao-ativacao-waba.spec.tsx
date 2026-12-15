@@ -5,8 +5,8 @@ import { getObterSessaoAtualQueryKey } from '@/compartilhado/api/gerado/hooks/se
 import type { ConfiguracaoMeta, WabaMeta } from '@/compartilhado/api/gerado/modelos';
 import {
   bmDeTeste,
+  CONFIGURACAO_META_ATIVA,
   CONFIGURACAO_META_DESATIVADA,
-  configuracaoMetaDeTeste,
   ID_WABA,
   ID_WABA_2,
   wabaDeTeste,
@@ -27,6 +27,7 @@ import {
   erroNomeExibicao,
   ROTULO_INTERRUPTOR,
   SecaoAtivacaoWaba,
+  TEXTO_RISCO_SEM_ENVIO,
   TEXTO_SEM_WABA,
 } from './secao-ativacao-waba';
 
@@ -40,7 +41,7 @@ function problema(status: number, codigo: string, detail: string) {
 }
 
 function simular({
-  configuracao = configuracaoMetaDeTeste(),
+  configuracao = CONFIGURACAO_META_ATIVA,
   wabas = [wabaDeTeste(), wabaDeTeste({ id: ID_WABA_2, nome: null, metaWabaId: '777' })],
   criar,
 }: { configuracao?: ConfiguracaoMeta; wabas?: WabaMeta[]; criar?: Responder } = {}) {
@@ -177,6 +178,31 @@ describe('SecaoAtivacaoWaba (RF16 a RF19)', () => {
       ]);
     });
     expect(await screen.findByRole('heading', { name: 'Detalhe aberto' })).toBeInTheDocument();
+  });
+
+  it('(RF17a) WABA sem envio de mensagens avisa o motivo e deixa comprar', async () => {
+    const motivo = { entidade: 'WABA', codigo: 1, descricao: 'Motivo fictício.', solucao: null };
+    const { chamadas } = simular({
+      wabas: [
+        wabaDeTeste({ saude: 'BLOCKED', motivosSaude: [motivo] }),
+        wabaDeTeste({ id: ID_WABA_2, nome: 'Outra' }),
+      ],
+    });
+    const { usuario } = montar();
+    await preencherAtivacao(usuario);
+    expect(screen.getByText('Motivo fictício.')).toBeInTheDocument();
+    expect(screen.getByText(TEXTO_RISCO_SEM_ENVIO)).toBeInTheDocument();
+
+    const selecao = screen.getByRole('combobox', { name: /WABA/ });
+    await usuario.selectOptions(selecao, ID_WABA_2);
+    expect(screen.queryByText(TEXTO_RISCO_SEM_ENVIO)).not.toBeInTheDocument();
+    await usuario.selectOptions(selecao, ID_WABA);
+
+    const dialogo = await abrirConfirmacao(usuario);
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Confirmar compra' }));
+    await vi.waitFor(() => {
+      expect(chamadas.compras).toMatchObject([{ ativacaoWaba: { wabaId: ID_WABA } }]);
+    });
   });
 
   it('(RF17) valida WABA e nome ao sair dos campos', async () => {

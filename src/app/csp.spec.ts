@@ -20,24 +20,18 @@ describe('CSP do nginx (spec 002, RNF02)', () => {
     expect(politicas[0]).toBe(politicas[1]);
   });
 
-  it('acrescenta só a Cloudflare do Turnstile e as origens da Meta (spec 006, RNF02)', () => {
+  it('acrescenta só a Cloudflare do Turnstile, nenhuma origem da Meta (spec 006, RNF02)', () => {
     const politica = politicas[0] ?? '';
     expect(diretiva(politica, 'script-src')).toBe(
-      "script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net",
+      "script-src 'self' https://challenges.cloudflare.com",
     );
     expect(diretiva(politica, 'frame-src')).toBe(
-      "frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://web.facebook.com ${LANDING_ORIGEM}",
+      "frame-src 'self' https://challenges.cloudflare.com ${LANDING_ORIGEM}",
     );
-    expect(diretiva(politica, 'connect-src')).toBe(
-      "connect-src 'self' ${API_URL} https://*.facebook.com",
-    );
+    expect(diretiva(politica, 'connect-src')).toBe("connect-src 'self' ${API_URL}");
     expect(politica.match(/https:\/\/[^\s;]+/g)).toEqual([
       'https://challenges.cloudflare.com',
-      'https://connect.facebook.net',
       'https://challenges.cloudflare.com',
-      'https://www.facebook.com',
-      'https://web.facebook.com',
-      'https://*.facebook.com',
     ]);
     expect(diretiva(politica, 'frame-ancestors')).toBe("frame-ancestors 'none'");
   });

@@ -6,16 +6,15 @@
  * OpenAPI spec version: 1
  */
 
-export interface ConectarBmEntrada {
+export interface ConectarBmsEntrada {
   /**
    * @minLength 1
-   * @maxLength 2048
+   * @maxLength 4096
    */
   codigo: string;
-  /** @pattern ^\d{1,32}$ */
-  metaBmId: string;
-  /** @pattern ^\d{1,32}$ */
-  metaWabaId: string;
-  /** @pattern ^\d{1,32}$ */
-  metaNumeroTelefoneId?: string;
+  /**
+   * @minLength 1
+   * @maxLength 128
+   */
+  estado: string;
 }

@@ -5,11 +5,13 @@
  * API do WabazSMS. Erros em Problem Details (application/problem+json); dinheiro em centavos; datas ISO 8601 UTC; ids UUID v7.
  * OpenAPI spec version: 1
  */
-import type { BmMeta } from './bmMeta';
-import type { WabaMeta } from './wabaMeta';
+import type { ConexaoMetaConexoesItem } from './conexaoMetaConexoesItem';
 
 export interface ConexaoMeta {
-  bm: BmMeta;
-  waba: WabaMeta;
-  reautorizada: boolean;
+  conexoes: ConexaoMetaConexoesItem[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  contasIgnoradas: number;
 }
