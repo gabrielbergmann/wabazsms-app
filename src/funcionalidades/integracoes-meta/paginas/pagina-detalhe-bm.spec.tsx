@@ -15,7 +15,6 @@ import {
 import { criarClienteTeste, renderizar, sessaoDeTeste } from '@/testes/renderizar';
 import { servidor, URL_API } from '@/testes/servidor-msw';
 import { TEXTO_META_DESATIVADA } from '../componentes/aviso-meta-desativada';
-import { URL_META_BUSINESS } from '../componentes/bm-sem-wabas';
 import { AVISO_REAUTORIZAR } from '../componentes/cartao-bm';
 import { PaginaDetalheBm } from './pagina-detalhe-bm';
 
@@ -108,11 +107,16 @@ describe('PaginaDetalheBm (RF14, RF15)', () => {
     montar();
     expect(await screen.findByText('Sem contas de WhatsApp nesta BM')).toBeInTheDocument();
     const criar = screen.getByRole('link', { name: 'Criar conta na Meta' });
-    expect(criar).toHaveAttribute('href', URL_META_BUSINESS);
+    expect(criar).toHaveAttribute(
+      'href',
+      'https://business.facebook.com/latest/settings/whatsapp_account?business_id=111111111111111',
+    );
     expect(criar).toHaveAttribute('target', '_blank');
     expect(criar).toHaveAttribute('rel', 'noopener noreferrer');
     const passos = screen.getByRole('list', { name: 'Como criar a conta do WhatsApp' });
     expect(within(passos).getAllByRole('listitem')).toHaveLength(5);
+    expect(passos).toHaveTextContent('você não precisa de um número seu agora');
+    expect(passos).toHaveTextContent('todas as contas do WhatsApp atuais e futuras');
     expect(within(passos).getByRole('link', { name: 'Contas Meta' })).toHaveAttribute(
       'href',
       '/integracoes/contas-meta',

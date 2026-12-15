@@ -89,7 +89,7 @@ export function PaginaContasMeta() {
           <EstadoVazio
             icone={<Unplug size={18} />}
             titulo="Nenhuma conta conectada"
-            descricao="Conecte a conta Meta da empresa para usar as WABAs na ativação de números."
+            descricao="Conecte a conta Meta da empresa; não precisa ter número. Na tela da Meta, permita todas as BMs e contas do WhatsApp atuais e futuras, para as novas entrarem sozinhas."
           />
         </Cartao>
       );

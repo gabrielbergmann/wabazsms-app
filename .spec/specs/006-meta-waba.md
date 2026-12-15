@@ -162,7 +162,7 @@ BMs, WABAs e números
   `META_BM_NAO_ENCONTRADA`), ENTÃO DEVE exibir `EstadoVazio` "Conta Meta não encontrada" com
   volta à lista. _(evento/indesejado)_
 - **RF14b** (HU02) — SE a BM não tiver WABA, ENTÃO o detalhe DEVE exibir "Sem contas de WhatsApp
-  nesta BM" com o link "Criar conta na Meta" (`https://business.facebook.com/`, em nova aba), os
+  nesta BM" com o link "Criar conta na Meta" (tela de contas do WhatsApp daquela BM, em nova aba), os
   passos da criação, "Sincronizar" (RF11) e a orientação de conectar de novo se a conta nova não
   aparecer; e, na volta do login, "Contas Meta" DEVE avisar quais BMs não têm WABA. Nenhum passo
   DEVE pedir a compra de um número. _(indesejado)_
@@ -504,14 +504,23 @@ a `/pedidos/:idPedido` do pedido da ativação.
 ### ADR-013 — Criar WABA é na Meta, por link com passos (atende: RF14b)
 - **Contexto:** o cliente conecta a BM e só depois decide sobre WABA e número. A Meta não documenta
   criação de WABA por API, e o Embedded Signup termina sempre com um número verificado.
-- **Decisão:** link para o Meta Business Suite com o caminho no menu; a conta criada entra pela
-  sincronização (RF07a da spec 007 da API).
-- **Motivo:** é o caminho que a
-  [Meta documenta](https://developers.facebook.com/documentation/business-messaging/whatsapp/whatsapp-business-accounts).
-  Descartados: abrir o Embedded Signup e montar um link direto à tela de contas (endereço não
-  documentado).
-- **Consequências:** o cliente sai do app para criar a conta. A documentação não diz se a Meta pede
-  um número nessa tela.
+- **Decisão:** link para
+  `https://business.facebook.com/latest/settings/whatsapp_account?business_id=<metaBmId>`, com os
+  passos. Na etapa do telefone, a orientação é usar só um nome de exibição: a Meta dá um número
+  +1 555. A conta criada entra pela sincronização (RF07a da spec 007 da API). "Contas Meta" orienta a
+  permitir todas as contas atuais e futuras, para as novas não exigirem outro login.
+- **Motivo:** o caminho no menu é
+  [documentado pela Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/whatsapp-business-accounts).
+  O endereço direto e a opção sem número vêm de guias de parceiros, não da Meta:
+  [InnoPaaS](https://docs.innopaas.com/documentation/documentation-en/whatsapp-product/create-a-bm-and-waba),
+  [Make](https://apps.make.com/whatsapp-business-cloud) e
+  [Dotdigital](https://marketing.help.dotdigital.com/en/articles/9929129-create-a-new-whatsapp-account).
+  Descartados: abrir o Embedded Signup (o cliente volta a um fluxo que começa pelo número) e a
+  [criação iniciada pelo parceiro](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/partner-initiated-waba-creation/)
+  (descrita só para Solution Partner, e o app é Tech Provider).
+- **Consequências:** o cliente sai do app para criar a conta. A Meta pode não oferecer o número
+  +1 555 a toda empresa, e não está documentado se ele conta no limite de 2 números de um portfólio
+  novo. Se o endereço direto mudar, o passo 1 traz o caminho no menu. Não confirmado com a Meta real.
 
 ## Riscos e trade-offs
 

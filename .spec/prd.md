@@ -603,8 +603,8 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Origem:** spec `006-meta-waba` (ADR-012).
 
 ### ADR-113 — Criar WABA é na Meta, por link com passos
-- **Decisão:** a BM sem WABA mostra um link para o Meta Business Suite, os passos da criação e "Sincronizar"; o app não abre o Embedded Signup.
-- **Justificativa:** a Meta não documenta criação de WABA por API, e o Embedded Signup exige um número.
+- **Decisão:** a BM sem WABA mostra um link para a tela de contas do WhatsApp daquela BM na Meta, os passos da criação sem número próprio e "Sincronizar"; o app não abre o Embedded Signup.
+- **Justificativa:** a Meta não documenta criação de WABA por API, e o Embedded Signup começa pelo número.
 - **Origem:** spec `006-meta-waba` (ADR-013).
 
 ## Questões em aberto
