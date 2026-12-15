@@ -18,6 +18,7 @@ import { ListaChaveValor } from '@/compartilhado/ui/lista-chave-valor';
 import { SeloStatus } from '@/compartilhado/ui/selo-status';
 import { formatarDataHora } from '@/compartilhado/utilitarios/datas';
 import { AvisoMetaDesativada } from '../componentes/aviso-meta-desativada';
+import { AcoesWabas } from '../componentes/acoes-wabas';
 import { BmSemWabas } from '../componentes/bm-sem-wabas';
 import { AVISO_REAUTORIZAR, nomeDaBm } from '../componentes/cartao-bm';
 import { TabelaNumerosWaba } from '../componentes/tabela-numeros-waba';
@@ -35,7 +36,7 @@ const linkVoltar = (
   </Link>
 );
 
-/** `/integracoes/bms/:idBm` (RF14, RF14b): dados da BM e, por WABA, os números; sem WABA, como criar. */
+/** `/integracoes/bms/:idBm` (RF14 a RF14c): dados da BM e, por WABA, os números; sem WABA, como criar. */
 export function PaginaDetalheBm() {
   const { idBm = '' } = useParams();
   const { podeNaApi } = usePermissao();
@@ -94,7 +95,14 @@ export function PaginaDetalheBm() {
             {selo.rotulo}
           </SeloStatus>
         }
-        acoes={linkVoltar}
+        acoes={
+          <>
+            {bm.wabas.length > 0 && podeNaApi('meta:ler') && (
+              <AcoesWabas bm={bm} nome={nomeDaBm(bm)} />
+            )}
+            {linkVoltar}
+          </>
+        }
       />
       <div className="flex flex-col gap-4">
         {bm.status === 'EXIGE_REAUTORIZACAO' && <Aviso tom="alerta">{AVISO_REAUTORIZAR}</Aviso>}

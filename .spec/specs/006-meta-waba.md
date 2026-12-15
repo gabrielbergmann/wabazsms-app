@@ -166,6 +166,10 @@ BMs, WABAs e números
   passos da criação, "Sincronizar" (RF11) e a orientação de conectar de novo se a conta nova não
   aparecer; e, na volta do login, "Contas Meta" DEVE avisar quais BMs não têm WABA. Nenhum passo
   DEVE pedir a compra de um número. _(indesejado)_
+- **RF14c** (HU02) — QUANDO quem tem `meta:ler` escolher "Adicionar WABA" no cartão da BM ou no
+  detalhe de uma BM que já tem WABA, o app DEVE abrir um `Modal` com o link, os passos do RF14b e
+  "Sincronizar", que fecha a janela quando a API aceita o pedido; a ação só aparece com a BM
+  "Conectada". O detalhe também DEVE oferecer "Sincronizar". _(evento)_
 - **RF14a** (HU02) — SE a saúde da WABA for `BLOCKED`, ENTÃO o detalhe da BM DEVE exibir um `Aviso`
   de alerta dizendo que, segundo a Meta, a conta não consegue enviar mensagens agora, com cada
   item de `motivosSaude` (descrição e solução, no idioma da Meta) ou, sem itens, a orientação de
@@ -501,7 +505,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
   lista completa de códigos não é pública).
 - **Consequências:** o motivo aparece no idioma em que a Meta responder, em geral inglês.
 
-### ADR-013 — Criar WABA é na Meta, por link com passos (atende: RF14b)
+### ADR-013 — Criar WABA é na Meta, por link com passos (atende: RF14b, RF14c)
 - **Contexto:** o cliente conecta a BM e só depois decide sobre WABA e número. A Meta não documenta
   criação de WABA por API, e o Embedded Signup termina sempre com um número verificado.
 - **Decisão:** link para
@@ -555,6 +559,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 - [x] (RF14) O detalhe da BM DEVE listar os números de cada WABA; SE a BM não existir, DEVE exibir "Conta Meta não encontrada". _(Vitest com MSW)_
 - [x] (RF14a) Uma WABA `BLOCKED` DEVE mostrar "Sem envio de mensagens" e a descrição e a solução da Meta; sem motivos, a orientação do Gerenciador do WhatsApp. _(Vitest com MSW)_
 - [x] (RF14b) Uma BM sem WABA DEVE mostrar o link "Criar conta na Meta", os passos e "Sincronizar"; a volta do login com BM sem WABA DEVE avisar o nome dela. _(Vitest com MSW)_
+- [x] (RF14c) Uma BM com WABA DEVE oferecer "Adicionar WABA" no cartão e no detalhe; "Sincronizar" na janela DEVE fechá-la e manter a espera de 60 s na tela. _(Vitest com MSW)_
 - [x] (RF17a) QUANDO uma WABA `BLOCKED` for escolhida na compra, o aviso DEVE aparecer e a compra DEVE ser enviada com ela. _(Vitest com MSW)_
 - [x] (RF15) Qualidade `GREEN` DEVE aparecer como "Alta" e um valor fora do mapa como "Desconhecida". _(Vitest)_
 - [x] (RF16) Para Financeiro ou com `habilitado: false`, o cartão "Ativar numa WABA" NÃO DEVE aparecer em `/pedidos/novo`. _(Vitest)_

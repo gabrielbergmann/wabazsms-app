@@ -8,7 +8,7 @@ import { ListaChaveValor } from '@/compartilhado/ui/lista-chave-valor';
 import { SeloStatus } from '@/compartilhado/ui/selo-status';
 import { formatarDataHora } from '@/compartilhado/utilitarios/datas';
 import { rotuloLimite, statusBm } from '../dominio/rotulos-meta';
-import { BotaoSincronizarBm } from './botao-sincronizar-bm';
+import { AcoesWabas } from './acoes-wabas';
 
 export const AVISO_REAUTORIZAR =
   'A Meta pediu uma nova autorização. Reautorize para voltar a ativar números nesta conta.';
@@ -26,7 +26,7 @@ export interface PropsCartaoBm {
   aoDesconectar: (bm: BmMeta) => void;
 }
 
-/** Cartão de uma BM em "Contas Meta" (RF09 a RF12). */
+/** Cartão de uma BM em "Contas Meta" (RF09 a RF12, RF14c). */
 export function CartaoBm({
   bm,
   podeSincronizar,
@@ -52,7 +52,7 @@ export function CartaoBm({
           Reautorizar
         </Botao>
       )}
-      {podeSincronizar && <BotaoSincronizarBm idBm={bm.id} nome={nome} tamanho="sm" />}
+      {podeSincronizar && <AcoesWabas bm={bm} nome={nome} tamanho="sm" />}
       {podeGerenciar && (
         <Botao
           tamanho="sm"

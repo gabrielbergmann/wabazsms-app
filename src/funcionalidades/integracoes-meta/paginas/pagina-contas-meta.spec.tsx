@@ -26,10 +26,7 @@ import {
   sessaoDeTeste,
 } from '@/testes/renderizar';
 import { servidor, URL_API } from '@/testes/servidor-msw';
-import {
-  ESPERA_SINCRONIZACAO_MS,
-  MENSAGEM_SINCRONIZACAO,
-} from '../componentes/botao-sincronizar-bm';
+import { ESPERA_SINCRONIZACAO_MS, MENSAGEM_SINCRONIZACAO } from '../hooks/use-sincronizar-bm';
 import { AVISO_REAUTORIZAR } from '../componentes/cartao-bm';
 import { TEXTO_META_DESATIVADA } from '../componentes/aviso-meta-desativada';
 import { MENSAGEM_NAO_CONCLUIDA } from '../hooks/use-conexao-meta';
@@ -174,6 +171,20 @@ describe('PaginaContasMeta, configuração e botão (RF01, RF02, RNF01)', () => 
     expect(screen.queryByRole('button', { name: 'Conectar conta Meta' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Desconectar/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Sincronizar Loja Exemplo BM' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Adicionar WABA em Loja Exemplo BM' })).toBeEnabled();
+  });
+
+  it('(RF14c) "Adicionar WABA" no cartão; "Contas Meta" nos passos fecha a janela', async () => {
+    simular();
+    montar();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Adicionar WABA em Loja Exemplo BM' }),
+    );
+    const janela = await screen.findByRole('dialog', { name: 'Adicionar WABA' });
+    await userEvent.click(within(janela).getByRole('link', { name: 'Contas Meta' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('(RF02) Admin sem a 2FA vê o botão desabilitado e o link para ativá-la', async () => {

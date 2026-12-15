@@ -130,11 +130,47 @@ describe('PaginaDetalheBm (RF14, RF15)', () => {
     });
   });
 
-  it('(RF14b) com WABAs não mostra a criação', async () => {
+  it('(RF14c) BM com WABAs: "Adicionar WABA" abre os passos, sincroniza e fecha', async () => {
     simular();
+    const sincronizadas: string[] = [];
+    servidor.use(
+      http.post(`${URL_API}/v1/meta/bms/:id/sincronizar`, ({ params }) => {
+        sincronizadas.push(String(params.id));
+        return HttpResponse.json(
+          { sincronizacaoSolicitadaEm: '2026-12-15T15:00:00.000Z' },
+          { status: 202 },
+        );
+      }),
+    );
     montar();
-    expect(await screen.findByRole('heading', { name: 'Atendimento' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Criar conta na Meta' })).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Adicionar WABA em Loja Exemplo BM' }),
+    );
+    const janela = await screen.findByRole('dialog', { name: 'Adicionar WABA' });
+    expect(within(janela).getByRole('link', { name: 'Criar conta na Meta' })).toHaveAttribute(
+      'href',
+      'https://business.facebook.com/latest/settings/whatsapp_account?business_id=111111111111111',
+    );
+    expect(within(janela).getAllByRole('listitem')).toHaveLength(5);
+
+    await userEvent.click(
+      within(janela).getByRole('button', { name: 'Sincronizar Loja Exemplo BM' }),
+    );
+    await vi.waitFor(() => {
+      expect(sincronizadas).toEqual([ID_BM]);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    // A espera continua na tela depois que a janela fecha.
+    expect(screen.getByRole('button', { name: 'Sincronizar Loja Exemplo BM' })).toBeDisabled();
+  });
+
+  it('(RF14c) BM que exige reautorização não oferece "Adicionar WABA"', async () => {
+    simular(bmDetalheDeTeste({ status: 'EXIGE_REAUTORIZACAO' }));
+    montar();
+    expect(
+      await screen.findByRole('button', { name: 'Sincronizar Loja Exemplo BM' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Adicionar WABA/ })).not.toBeInTheDocument();
   });
 
   it('WABA indisponível mostra o motivo', async () => {
