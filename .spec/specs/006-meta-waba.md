@@ -209,6 +209,9 @@ Acompanhamento
   etapas com o horário de cada uma (`etapas`). _(evento)_
 - **RF21** (HU05) — QUANDO chegar o evento SSE `pedido.atualizado`, o app DEVE invalidar também
   `/v1/meta/ativacoes`, para o cartão refletir a nova etapa em até 2 s. _(evento)_
+- **RF21a** (HU02, HU05) — QUANDO chegar o evento SSE `meta.bm_sincronizada`, o app DEVE invalidar
+  `/v1/meta/bms` e `/v1/meta/wabas`, com os números, para a tela aberta mostrar o resultado sem
+  recarregar. _(evento)_
 - **RF22** (HU05) — SE a ativação estiver `FALHOU`, ENTÃO o cartão DEVE exibir `Aviso` de tom
   erro com `erro.mensagem` e o texto "O número comprado continua seu; o pedido segue as
   regras de venda concluída." _(indesejado)_
@@ -326,7 +329,7 @@ pontos (`meta:ler`, `meta:gerenciar`), conforme a spec 003 da API.
 | `GET /v1/meta/ativacoes/{id}` | `meta:ler` | recarga do cartão (quando já se tem o id) |
 | `GET /v1/meta/ativacoes/{id}/pin` | `meta:gerenciar` | Ver PIN (`{ pin, aviso }`) |
 | `POST /v1/pedidos` (spec 006 da API) | `pedidos:criar` | `ativacaoWaba: { wabaId, nomeExibicao }` |
-| `GET /v1/eventos` (SSE) | `organizacao:ler` | `pedido.atualizado` também invalida `/v1/meta/ativacoes` |
+| `GET /v1/eventos` (SSE) | `organizacao:ler` | `pedido.atualizado` também invalida `/v1/meta/ativacoes`; `meta.bm_sincronizada` invalida BMs, WABAs e números |
 
 Formas usadas (spec 007 da API): BM `{ id, metaBmId, nome, status, limiteMensagens,
 maxNumeros, conectadaEm, ultimaSincronizacaoEm, erroSincronizacao }` (com `wabas` no
@@ -458,8 +461,10 @@ a `/pedidos/:idPedido` do pedido da ativação.
   prazo acabar; o Admin pode recarregar a página para ver o resultado.
 - **Motivo:** evita cliques repetidos e consulta periódica. Consulta periódica até mudar
   `ultimaSincronizacaoEm` (descartada) contraria a skill `consumo-api`.
-- **Consequências:** o resultado pode aparecer só na invalidação de 60 s; lacuna registrada
-  (evento SSE de sincronização).
+- **Consequências:** o resultado podia aparecer só na invalidação de 60 s.
+- **Atualização (15/12/2026):** a API passou a publicar `meta.bm_sincronizada` (RF21a), e o resultado
+  aparece assim que a sincronização termina. A espera de 60 s do botão continua, porque é o intervalo
+  mínimo da API.
 
 ### ADR-008 — PIN da ativação lido por mutação, sem cache (atende: RF22, RF23, RNF01)
 - **Decisão:** "Ver PIN" abre uma confirmação e depois um `Modal` com o botão "Entendi". A leitura usa `useMutation` com a função gerada `verPinAtivacaoWaba`, `gcTime: 0` e `reset()` ao fechar.
@@ -537,7 +542,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 1. Spec 007 da API usa `meta.ler` e `meta.gerenciar` (com ponto); o app usa `meta:ler` e
    `meta:gerenciar` da spec 003 da API.
 2. Não há rota agregada de WABAs com BM e limite para a Gestão de BMs (ADR-004).
-3. Não há evento SSE de fim de sincronização da BM (ADR-007).
+3. Resolvida: a API publica `meta.bm_sincronizada` no fim da sincronização (RF21a).
 4. Sem contrato: "Solicitar aumento" de limite, "Uso nas últimas 24h" e o Gerador de Links do
    protótipo.
 5. O pedido não traz o id da ativação; o app busca por `GET /v1/meta/ativacoes?pedidoId=`.
@@ -568,6 +573,7 @@ a `/pedidos/:idPedido` do pedido da ativação.
 - [x] (RF19) SE a criação responder 422 `META_WABA_INDISPONIVEL`, o `detail` DEVE aparecer no cartão da WABA e a lista de WABAs DEVE ser recarregada. _(Vitest com MSW)_
 - [x] (RF20) No detalhe de um pedido com ativação em `CODIGO_SOLICITADO`, a `LinhaDoTempo` DEVE mostrar "Número adicionado na WABA" e "Código pedido à Meta" com horário e "Código recebido" como próxima etapa. _(Vitest com MSW)_
 - [x] (RF21, RNF04) QUANDO o SSE entregar `pedido.atualizado`, a consulta de `/v1/meta/ativacoes` DEVE ser invalidada e o cartão DEVE mostrar a nova etapa em até 2 s. _(Vitest com relógio falso)_
+- [x] (RF21a) QUANDO o SSE entregar `meta.bm_sincronizada`, as consultas de BMs, WABAs e números DEVEM ser invalidadas, e as de ativações e configuração NÃO DEVEM. _(Vitest)_
 - [x] (RF22) Com a ativação `FALHOU`, o cartão DEVE exibir `erro.mensagem` e "O número comprado continua seu; o pedido segue as regras de venda concluída.". _(Vitest)_
 - [x] (RF23, RNF03) QUANDO o Admin confirmar "Ver PIN", o app DEVE chamar `GET /v1/meta/ativacoes/{id}/pin`, mostrar o PIN com `BotaoCopiar` e, ao fechar, o PIN NÃO DEVE existir no documento nem no cache. _(Vitest com MSW)_
 - [x] (RF24) SE a rota do PIN responder 404 `META_PIN_INDISPONIVEL`, o `detail` DEVE aparecer no diálogo. _(Vitest com MSW)_

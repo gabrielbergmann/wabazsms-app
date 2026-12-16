@@ -13,6 +13,7 @@ export const TIPOS_EVENTO = [
   'carteira.atualizada',
   'notificacao.criada',
   'organizacao.atualizada',
+  'meta.bm_sincronizada',
 ] as const;
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 

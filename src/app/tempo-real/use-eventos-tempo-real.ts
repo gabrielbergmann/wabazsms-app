@@ -3,7 +3,11 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { getObterCarteiraQueryKey } from '@/compartilhado/api/gerado/hooks/carteira/carteira';
 import { getListarMembrosQueryKey } from '@/compartilhado/api/gerado/hooks/membros/membros';
-import { getListarAtivacoesWabaQueryKey } from '@/compartilhado/api/gerado/hooks/meta/meta';
+import {
+  getListarAtivacoesWabaQueryKey,
+  getListarBmsMetaQueryKey,
+  getListarWabasMetaQueryKey,
+} from '@/compartilhado/api/gerado/hooks/meta/meta';
 import { getListarNotificacoesQueryKey } from '@/compartilhado/api/gerado/hooks/notificacoes/notificacoes';
 import { getObterOrganizacaoQueryKey } from '@/compartilhado/api/gerado/hooks/organizacao/organizacao';
 import { getListarRecargasQueryKey } from '@/compartilhado/api/gerado/hooks/recargas/recargas';
@@ -27,6 +31,8 @@ const [CAMINHO_NOTIFICACOES] = getListarNotificacoesQueryKey();
 const [CAMINHO_CARTEIRA] = getObterCarteiraQueryKey();
 const [CAMINHO_RECARGAS] = getListarRecargasQueryKey();
 const [CAMINHO_ATIVACOES_WABA] = getListarAtivacoesWabaQueryKey();
+const [CAMINHO_BMS] = getListarBmsMetaQueryKey();
+const [CAMINHO_WABAS] = getListarWabasMetaQueryKey();
 
 /** Prefixos de chave invalidados por tipo de evento (RF21 da spec 001, RF05 da spec 005). */
 export const RECURSOS_POR_EVENTO = {
@@ -48,6 +54,9 @@ export const RECURSOS_POR_EVENTO = {
     getObterOrganizacaoQueryKey()[0],
     getListarMembrosQueryKey()[0],
   ],
+  // Fim da sincronização, inclusive a que roda sozinha depois da ativação: BM, WABAs e números
+  // (`/v1/meta/wabas/{id}/numeros`) (spec 006 do app, RF21a).
+  'meta.bm_sincronizada': [CAMINHO_BMS, CAMINHO_WABAS],
 } as const satisfies Record<TipoEvento, readonly string[]>;
 
 const TODOS_RECURSOS = [...new Set(Object.values(RECURSOS_POR_EVENTO).flat())];

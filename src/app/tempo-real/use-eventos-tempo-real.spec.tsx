@@ -121,6 +121,29 @@ describe('eventos em tempo real', () => {
     encerrar();
   });
 
+  it('meta.bm_sincronizada invalida BMs, WABAs e números (spec 006, RF21a)', async () => {
+    const { cliente, encerrar, fonte } = preparar();
+    for (const chave of [
+      '/v1/meta/bms',
+      '/v1/meta/bms/b1',
+      '/v1/meta/wabas',
+      '/v1/meta/wabas/w1/numeros',
+      '/v1/meta/ativacoes',
+      '/v1/meta/configuracao',
+    ]) {
+      cliente.setQueryData([chave], 1);
+    }
+    fonte.emitir('meta.bm_sincronizada', '{"id":"b1"}');
+    await Promise.resolve();
+    expect(invalidadas(cliente)).toEqual([
+      '/v1/meta/bms',
+      '/v1/meta/bms/b1',
+      '/v1/meta/wabas',
+      '/v1/meta/wabas/w1/numeros',
+    ]);
+    encerrar();
+  });
+
   it('sessao.encerrada com SESSAO vai para a entrada em até 2 s e limpa o cache', async () => {
     servidor.use(
       http.get(`${URL_API}/v1/sessao`, () =>

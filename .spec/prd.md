@@ -463,7 +463,7 @@ As ADRs do produto valem aqui. ADRs novas do app são registradas abaixo pela sk
 - **Origem:** spec `006-meta-waba` (ADR-006).
 
 ### ADR-085 — Sincronizar BM com espera local de 60 s
-- **Decisão:** depois do 202, a ação fica desabilitada por 60 s naquela BM, e a BM é invalidada no evento SSE.
+- **Decisão:** depois do 202, a ação fica desabilitada por 60 s naquela BM, e a BM é invalidada no evento SSE `meta.bm_sincronizada`, publicado pela API no fim da sincronização.
 - **Justificativa:** evita cliques repetidos sem consulta periódica.
 - **Origem:** spec `006-meta-waba` (ADR-007).
 
